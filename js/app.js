@@ -333,10 +333,19 @@ function incluir(j) {
   const anexos = novos.some(o => o.col === 'documentos') && B.modo !== 'demo' && (async () => { await devolverArquivos({ dados: { documentos: base.documentos }, arquivos: j.arquivos }); for (const o of pre) if (o.col === 'documentos') o.dado = { ...o.dado, arquivoId: base.documentos.find(x => x.id === o.id)?.arquivoId || o.dado.arquivoId }; });
   Janela.abrir('inclusao', { pac: j, pre, falta, arq, anexos, socioId: s?.id || '', contaId: cc.length === 1 ? cc[0].id : D.contas.length ? '' : '+' });
 }
+// No endereço próprio, uma aba aberta ou guardada em cache pode estar em versão anterior: confere e recarrega, sem interromper edição.
+let conferindo = 0;
+async function atualizar(sempre, depois) {
+  if (window.claude?.use || B.modo === 'demo' || (!sempre && Date.now() - conferindo < 60000)) return false; conferindo = Date.now();
+  const v = await fetch('js/versoes.js?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.text() : '').then(t => /\bv: '([\d.]+)'/.exec(t)?.[1]).catch(() => null);
+  if (!v || v === VERSOES[0].v || new URLSearchParams(location.search).get('v') === v || sujo || $('#janela').open) return false;
+  if (depois) try { sessionStorage.setItem('depois', depois); } catch { /* sem aviso após recarregar */ } location.replace('?v=' + v + location.hash); return true;
+}
 async function restaurar(arq) {
-  let j; try { j = JSON.parse(await arq.text()); } catch { return aviso('O arquivo não é uma cópia de segurança válida.', 1); }
+  if (await atualizar(true, 'O sistema foi atualizado. Selecione o arquivo novamente.')) return;
+  let j; try { j = JSON.parse(await arq.text()); } catch { return aviso(`“${arq.name}” não pôde ser lido: está vazio, incompleto ou em outro formato. Baixe-o de novo, sem abri-lo nem salvá-lo em outro programa.`, 1); }
   if (j?.sistema === 'controle-financeiro' && j.tipo === 'inclusao') return incluir(j);
-  const cs = ['lancamentos', ...COLS.filter(c => c !== 'auditoria')]; if (j.sistema !== 'controle-financeiro' || !cs.every(c => Array.isArray(j.dados?.[c]) && j.dados[c].every(x => x && /^[\w.~:@+-]{1,150}$/.test(x.id)))) return aviso('O arquivo não é uma cópia de segurança deste sistema.', 1);
+  const cs = ['lancamentos', ...COLS.filter(c => c !== 'auditoria')]; if (j.sistema !== 'controle-financeiro' || !cs.every(c => Array.isArray(j.dados?.[c]) && j.dados[c].every(x => x && /^[\w.~:@+-]{1,150}$/.test(x.id)))) return aviso(`“${arq.name}” não é uma cópia de segurança deste sistema (versão em uso: ${VERSOES[0].v}).`, 1);
   const o = cs.flatMap(col => j.dados[col].map(x => ({ col, id: x.id, dado: x }))); if (j.dados.config) o.push({ col: 'config', id: 'geral', dado: j.dados.config });
   Janela.confirmar('Restaurar a cópia de segurança?', `São ${o.length} registros, de ${C.fmtData(j.data)}. Registros com o mesmo identificador serão substituídos.`, 'Restaurar', async () => { if (j.arquivos && B.modo !== 'demo') await devolverArquivos(j); await B.gravar(o, 'Restaurou cópia de segurança de ' + C.fmtData(j.data) + ', ' + o.length + ' registros'); aviso('Cópia restaurada.', 0, 1); });
 }
@@ -370,7 +379,7 @@ function comecar(s) {
   if (s?.F) Object.assign(F, s.F);
   if (s?.jan || s?.sujo) { const ov = B.ouvir; B.ouvir = () => { ov(); if (!B.pronto) return; B.ouvir = ov; desenhar(); if (s.sujo) { for (const [k, v] of Object.entries(s.sujo)) { const e = document.getElementById(k); if (e) e.value = v; } sujo = true; } if (s.jan) { const j = s.jan; Janela.abrir(j.nome, j.id && COL[j.nome] ? B.achar(COL[j.nome], j.id) || j.v : j.v, j.x, j.vals); } }; }
   rota(); if (s?.demo) B.demo(dadosDemo()); else B.iniciar();
-  if (!window.claude?.use) { downloads = { save: o => { if (!B.baixas) throw Error('Aguarde o carregamento dos dados.'); return B.baixas.save(o); } }; return; }
+  if (!window.claude?.use) { try { const m = sessionStorage.getItem('depois'); if (m) { sessionStorage.removeItem('depois'); aviso(m); } } catch { /* sem armazenamento de sessão */ } atualizar(); document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); }); downloads = { save: o => { if (!B.baixas) throw Error('Aguarde o carregamento dos dados.'); return B.baixas.save(o); } }; return; }
   window.claude?.use?.('assets').then(a => { B.arquivos = a; agendar(); });
   window.claude?.use?.('downloads').then(d => { downloads = d; agendar(); });
 }

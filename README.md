@@ -21,3 +21,5 @@ Identidade visual: variáveis no início de `estilo.css`, no padrão do sistema 
 Valores são guardados em centavos. Testes: `node --test testes/*.test.js`.
 
 Dados reais, extratos bancários e documentos da empresa ficam só no banco do sistema e não devem ser versionados aqui.
+
+A cada versão, atualize também o `?v=` dos arquivos em `index.html`; o teste `core.test.js` confere se coincide com `js/versoes.js`.
