@@ -326,7 +326,11 @@ function incluir(j) {
   const base = !D.socios.length && j.base, cs = ['socios', 'documentos']; if (base && !cs.every(c => Array.isArray(base[c]) && base[c].every(x => x && id(x.id)))) return aviso('O arquivo de inclusão está incompleto ou danificado.', 1);
   const novos = base ? cs.flatMap(col => base[col].filter(x => !B.achar(col, x.id)).map(x => ({ col, id: x.id, dado: x }))) : []; if (base?.config && !D.config.cnpj) novos.push({ col: 'config', id: 'geral', dado: { ...D.config, ...base.config } });
   if (!D.socios.length && !novos.length) return aviso('Cadastre os sócios ou restaure a cópia de segurança antes de incluir o depósito.', 1);
-  const X = C.comOps(D, novos), pre = [...novos, ...(Array.isArray(j.capitalDeclarado) ? C.capitalDeclarado(X, j.capitalDeclarado) : [])], s = X.socios.find(x => x.id === p.socioId) || X.socios.find(x => x.nome.toLowerCase() === String(p.socio || '').toLowerCase());
+  const X = C.comOps(D, novos); let pre = [...novos, ...(Array.isArray(j.capitalDeclarado) ? C.capitalDeclarado(X, j.capitalDeclarado) : [])];
+  // Valores do aditivo antes do registro, se o usuário ainda não escolheu entre eles e os registrados.
+  const Y = C.comOps(D, pre), at = Y.documentos.find(x => x.id === j.antecipar), r = at?.efeitos && !at.efeitos.aplicado && at.efeitos.antecipado == null && C.efeitosDoc(Y, { ...at, efeitos: { ...at.efeitos, antecipado: true } }, false);
+  if (r) pre = [...new Map([...pre, ...r.ops, { col: 'documentos', id: at.id, dado: r.doc }].map(o => [o.col + '/' + o.id, o])).values()];
+  const s = X.socios.find(x => x.id === p.socioId) || X.socios.find(x => x.nome.toLowerCase() === String(p.socio || '').toLowerCase());
   const falta = !D.retiradas.some(r => r.id === p.id || (r.socioId === s?.id && r.natureza === p.natureza && r.valor === p.valor && Math.abs(C.dias(r.data, p.data)) <= 3)); if (!falta && !pre.length) return aviso('Este depósito já foi incluído. Nada foi alterado.');
   const cc = D.contas.filter(c => c.ativa !== false && [c.nome, c.banco].join(' ').toLowerCase().includes(j.conta.toLowerCase()));
   const arq = m && !B.achar('documentos', d.id) && new File([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], d.arquivo, { type: m[1] });

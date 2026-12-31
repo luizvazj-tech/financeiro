@@ -1,8 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
-  { v: '1.6.2', data: '2026-12-31', titulo: 'Atualização automática da página', itens: [
+  { v: '1.6.3', data: '2026-12-31', titulo: 'Atualização automática da página', itens: [
     'A página confere se há versão nova ao abrir, ao voltar a ela e antes de ler um arquivo, e se atualiza sem perder dados.',
-    'A recusa de um arquivo informa o nome dele, a versão em uso e o motivo.'] },
+    'A recusa de um arquivo informa o nome dele, a versão em uso e o motivo.',
+    'A correção do capital aplica os valores do aditivo a quem restaurou a primeira cópia dos sócios.'] },
   { v: '1.6.1', data: '2026-12-31', titulo: 'Capital efetivamente pago', itens: [
     'O capital integralizado mostra somente o que foi pago; o valor declarado no contrato aparece à parte.',
     'Aviso em Sócios quando o contrato declara mais do que foi pago.',
