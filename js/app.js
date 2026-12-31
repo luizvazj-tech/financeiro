@@ -352,14 +352,16 @@ async function atualizar(sempre, depois) {
   if (!v || v === VERSOES[0].v || new URLSearchParams(location.search).get('v') === v || sujo || $('#janela').open) return false;
   if (depois) try { sessionStorage.setItem('depois', depois); } catch { /* sem aviso após recarregar */ } location.replace('?v=' + v + location.hash); return true;
 }
-// Link de inclusão (#incluir=…): o conteúdo vai no fragmento, que o navegador não envia ao servidor. Sai do endereço assim que é lido.
-function guardarLink() { const m = /^#incluir=([\w-]+)$/.exec(location.hash); if (!m) return; try { sessionStorage.setItem('incluir', m[1]); } catch { F.link = m[1]; } history.replaceState(null, '', location.pathname + location.search + '#socios'); }
+// Link de lançamento (#lancar&socio=…&valor=…): o conteúdo vai no fragmento, que o navegador não envia ao servidor, e sai do endereço assim que é lido.
+// Parâmetros: pix, socio, valor (reais), data, conta; aditivo (documento cujos valores valem já); socios (id:nome;id:nome), parte, subscrito, declarado e prazo, usados se não houver sócios.
+function guardarLink() { if (!location.hash.startsWith('#lancar&')) return; const t = location.hash.slice(8); try { sessionStorage.setItem('lancar', t); } catch { F.link = t; } history.replaceState(null, '', location.pathname + location.search + '#socios'); }
 function abrirLink() {
-  if (!B.local || !B.podeGravar() || $('#janela').open) return; let t = F.link; try { t = t || sessionStorage.getItem('incluir'); sessionStorage.removeItem('incluir'); } catch { /* sem armazenamento de sessão */ } F.link = null; if (!t) return;
-  try {
-    const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); if (j.tipo !== 'inclusao') throw Error('tipo');
-    incluir({ tipo: j.tipo, conta: j.conta, deposito: j.deposito, capitalDeclarado: j.capitalDeclarado, antecipar: j.antecipar, link: true, base: j.base && { socios: j.base.socios.map(s => ({ ...s, parcial: true })), documentos: [], config: j.base.config } });
-  } catch { recusar('O link está incompleto. Copie-o de novo, por inteiro.'); }
+  if (!B.local || !B.podeGravar() || $('#janela').open) return; let t = F.link; try { t = t || sessionStorage.getItem('lancar'); sessionStorage.removeItem('lancar'); } catch { /* sem armazenamento de sessão */ } F.link = null; if (!t) return;
+  const q = new URLSearchParams(t), v = k => q.get(k) || '', c = k => C.lerBRL(v(k)) || 0, ss = v('socios').split(';').filter(Boolean).map(x => x.split(':'));
+  if (['pix', 'socio', 'valor', 'data', 'conta', 'socios', 'fim'].some(k => !v(k)) || ss.some(x => x.length !== 2 || !x[1])) return recusar('O link está incompleto. Abra-o de novo a partir da mensagem original.');
+  incluir({ link: true, conta: v('conta'), antecipar: v('aditivo'), capitalDeclarado: ss.map(x => x[0]),
+    deposito: { id: 'dep-' + v('pix'), socioId: v('socio'), natureza: 'integralizacao', valor: c('valor'), data: v('data'), obs: 'Integralização de capital por Pix. ID da transação: ' + v('pix') + '.' },
+    base: { documentos: [], socios: ss.map(([id, nome]) => ({ id, nome, participacao: C.lerPct(v('parte')) || 0, subscrito: c('subscrito'), integralizado: 0, declarado: c('declarado'), prazoCapital: v('prazo'), administrador: true, ativo: true, parcial: true })) } });
 }
 // Toda recusa fica em janela, e não em aviso passageiro, para que o motivo possa ser lido.
 const recusar = t => Janela.informar('O arquivo não foi importado', t);
