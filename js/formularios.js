@@ -23,6 +23,13 @@ const nomes = l => l.filter(x => x.ativo !== false && x.ativa !== false).sort((a
 const comAtual = (l, todos, id) => id && !l.some(x => x[0] === id) ? [...l, [id, (todos.find(x => x.id === id) || { nome: 'Item removido' }).nome]] : l;
 const TIPOS_ARQ = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', csv: 'text/csv', txt: 'text/plain', json: 'application/json' };
 const CAT_DOC = ['Cadastro e registro', 'Contrato social e atas', 'Certidões', 'Tributos e guias', 'Contratos', 'Notas e comprovantes', 'Pessoal', 'Outros'];
+const SIT_DOC = { pendente: 'Pendente de assinatura', assinado: 'Assinado', registrado: 'Registrado na Junta' };
+async function enviarArquivo(d) {
+  if (Banco.modo === 'demo') throw Error('A demonstração não recebe arquivos.'); if (!Banco.arquivos) throw Error('O envio de arquivos não está disponível neste acesso.');
+  const a = d.arquivo, type = TIPOS_ARQ[a.name.split('.').pop().toLowerCase()]; if (!type) throw Error('Formato não aceito. Use PDF, imagem, CSV, TXT ou JSON.'); if (a.size > 32 * 1048576) throw Error('O arquivo passa de 32 MB.');
+  try { const r = await Banco.arquivos.upload(a, { type }); d.meta = { arquivoId: r.id, tamanho: r.sizeBytes, formato: r.contentType, arquivo: a.name }; } catch (e) { throw Error({ unsupported_type: e.message, quota_or_state: 'O espaço para arquivos se esgotou.', rate_limited: 'Muitos envios em sequência. Aguarde alguns segundos.' }[e.code] || 'Não foi possível enviar o arquivo. Tente de novo.'); }
+}
+const descartarArquivo = d => d.meta && Banco.arquivos.delete(d.meta.arquivoId).catch(() => { });
 const CP = {
   conta: (D, v, k = 'contaId', n = 'Conta') => ({ k, n, t: 'sel', o: comAtual(nomes(D.contas), D.contas, v), vazio: D.contas.length ? 'Selecione' : 'Nenhuma conta cadastrada', req: D.contas.length > 0 }),
   contato: (D, v, tipo) => ({ k: 'contatoId', n: tipo === 'receita' ? 'Cliente' : 'Fornecedor', t: 'sel', o: comAtual(nomes(D.contatos.filter(c => c.tipo === 'ambos' || c.tipo === (tipo === 'receita' ? 'cliente' : 'fornecedor'))), D.contatos, v), vazio: 'Não informado' }),
@@ -34,14 +41,31 @@ const CP = {
 const FORMS = {
   documento: {
     titulo: v => v.id ? 'Editar documento' : 'Guardar documento', novo: () => ({ categoria: CAT_DOC[0] }), semDesfazer: true,
-    campos: (D, v) => [...(v.id ? [] : [{ k: 'arquivo', n: 'Arquivo', t: 'file', req: 1, larg: 1, d: 'PDF, imagem, CSV, TXT ou JSON, até 32 MB. Word, Excel e XML não são aceitos: converta em PDF.' }]), { k: 'nome', n: 'Título', req: 1 }, { k: 'categoria', n: 'Categoria', t: 'sel', o: CAT_DOC.map(c => [c, c]), req: 1 }, { k: 'emissao', n: 'Data do documento', t: 'data' }, { k: 'validade', n: 'Validade', t: 'data', d: 'O painel avisa 30 dias antes.' }, { k: 'contatoId', n: 'Cliente ou fornecedor', t: 'sel', o: comAtual(nomes(D.contatos), D.contatos, v.contatoId), vazio: 'Não vinculado' }, { k: 'obs', n: 'Observações', t: 'area', larg: 1 }],
-    async antes(d, v) {
-      if (v.id) return; if (Banco.modo === 'demo') throw Error('A demonstração não recebe arquivos.'); if (!Banco.arquivos) throw Error('O envio de arquivos não está disponível neste acesso.');
-      const a = d.arquivo, type = TIPOS_ARQ[a.name.split('.').pop().toLowerCase()]; if (!type) throw Error('Formato não aceito. Use PDF, imagem, CSV, TXT ou JSON.'); if (a.size > 32 * 1048576) throw Error('O arquivo passa de 32 MB.');
-      try { const r = await Banco.arquivos.upload(a, { type }); d.meta = { arquivoId: r.id, tamanho: r.sizeBytes, formato: r.contentType, arquivo: a.name }; } catch (e) { throw Error({ unsupported_type: e.message, quota_or_state: 'O espaço para arquivos se esgotou.', rate_limited: 'Muitos envios em sequência. Aguarde alguns segundos.' }[e.code] || 'Não foi possível enviar o arquivo. Tente de novo.'); }
-    },
-    falhou: d => d.meta && Banco.arquivos.delete(d.meta.arquivoId).catch(() => { }),
+    campos: (D, v) => [...(v.id ? [] : [{ k: 'arquivo', n: 'Arquivo', t: 'file', req: 1, larg: 1, d: 'PDF, imagem, CSV, TXT ou JSON, até 32 MB. Word, Excel e XML não são aceitos: converta em PDF.' }]), { k: 'nome', n: 'Título', req: 1 }, { k: 'categoria', n: 'Categoria', t: 'sel', o: CAT_DOC.map(c => [c, c]), req: 1 }, { k: 'emissao', n: 'Data do documento', t: 'data' }, { k: 'validade', n: 'Validade', t: 'data', d: 'O painel avisa 30 dias antes.' }, ...(v.situacao ? [] : [{ k: 'situacao', n: 'Situação', t: 'sel', o: Object.entries(SIT_DOC).slice(0, 2), vazio: 'Não se aplica' }]), { k: 'contatoId', n: 'Cliente ou fornecedor', t: 'sel', o: comAtual(nomes(D.contatos), D.contatos, v.contatoId), vazio: 'Não vinculado' }, { k: 'obs', n: 'Observações', t: 'area', larg: 1 }],
+    antes: (d, v) => v.id ? null : enviarArquivo(d), falhou: descartarArquivo,
     salvar(D, d, v) { const { arquivo, meta, ...b } = d; return { ops: [{ col: 'documentos', id: v.id || Banco.novoId(), dado: { ...v, ...b, ...meta, ...(v.id ? {} : { enviado: Core.hoje() }) } }], texto: (v.id ? 'Alterou' : 'Guardou') + ' o documento “' + b.nome + '”' }; }
+  },
+  substituir: {
+    titulo: () => 'Substituir arquivo', botao: 'Substituir', intro: (D, v) => `${esc(v.nome)}. O arquivo atual, ${esc(v.arquivo)}, fica guardado como versão anterior.`, ini: () => ({ arquivo: '', assinada: false, assinatura: Core.hoje() }),
+    campos: (D, v) => [{ k: 'arquivo', n: 'Novo arquivo', t: 'file', req: 1, larg: 1, d: 'PDF, imagem, CSV, TXT ou JSON, até 32 MB. Converta arquivos do Word em PDF.' }, { k: 'nome', n: 'Título', req: 1, larg: 1 }, ...(v.situacao === 'pendente' ? [{ k: 'assinada', n: 'Esta versão já está assinada', t: 'check' }, { k: 'assinatura', n: 'Data da assinatura', t: 'data', semOpc: 1 }] : [])],
+    antes(d) { if (d.assinada && !d.assinatura) throw Error('Informe a data da assinatura.'); if (d.assinada && d.assinatura > Core.hoje()) throw Error('A data da assinatura não pode ser futura.'); return enviarArquivo(d); }, falhou: descartarArquivo,
+    salvar(D, d, v) { const { arquivoId, arquivo, tamanho, formato, enviado } = v; return { ops: [{ col: 'documentos', id: v.id, dado: { ...v, nome: d.nome, ...d.meta, enviado: Core.hoje(), versoes: [...(v.versoes || []), { arquivoId, arquivo, tamanho, formato, enviado }], ...(d.assinada ? { situacao: 'assinado', assinatura: d.assinatura } : {}) } }], texto: 'Substituiu o arquivo de “' + d.nome + '”' + (d.assinada ? ' e marcou como assinado' : '') }; }
+  },
+  situacao: {
+    titulo: () => 'Situação do documento', ini: v => ({ situacao: { pendente: 'assinado', assinado: 'registrado' }[v.situacao] || v.situacao }),
+    intro: (D, v) => esc(v.nome) + '.' + (v.efeitos ? ` Quando registrado, as participações passam a ser: ${v.efeitos.socios.map(x => esc(D.socios.find(s => s.id === x.id)?.nome || 'sócio removido') + ', ' + Core.fmtPct(x.para.participacao)).join('; ')}.` : ''),
+    campos: () => [{ k: 'situacao', n: 'Situação', t: 'sel', o: Object.entries(SIT_DOC), req: 1, larg: 1 }, { k: 'assinatura', n: 'Data da assinatura', t: 'data', semOpc: 1 }, { k: 'registro', n: 'Data do registro na Junta', t: 'data', semOpc: 1 }, { k: 'protocolo', n: 'Número do registro ou protocolo', larg: 1 }],
+    aviso(D, f, v) {
+      const s = f.situacao.value; f.assinatura.closest('label').hidden = s === 'pendente'; for (const k of ['registro', 'protocolo']) f[k].closest('label').hidden = s !== 'registrado';
+      if (s === 'registrado') return v.efeitos && !v.efeitos.aplicado ? 'Ao salvar, o cadastro dos sócios e as regras do contrato social são atualizados.' : '';
+      if (v.efeitos?.aplicado) return 'Ao salvar, o cadastro dos sócios volta à composição anterior ao registro.';
+      return s === 'assinado' && v.efeitos ? 'A assinatura não altera o cadastro dos sócios: perante a sociedade e terceiros, a cessão de quotas vale a partir da averbação (Código Civil, art. 1.057, parágrafo único). Apresente o ato à Junta em até 30 dias da assinatura (art. 1.151, § 1º).' : '';
+    },
+    salvar(D, d, v) {
+      const h = Core.hoje(), s = d.situacao; if (s !== 'pendente' && !d.assinatura) throw Error('Informe a data da assinatura.'); if (s === 'registrado' && !d.registro) throw Error('Informe a data do registro.'); if (s !== 'pendente' && d.assinatura > h || s === 'registrado' && d.registro > h) throw Error('A data não pode ser futura.'); if (s === 'registrado' && d.registro < d.assinatura) throw Error('O registro não pode ser anterior à assinatura.');
+      const b = { ...v, situacao: s, assinatura: s === 'pendente' ? '' : d.assinatura, registro: s === 'registrado' ? d.registro : '', protocolo: s === 'registrado' ? d.protocolo : '' }, e = Core.efeitosDoc(D, b, s === 'registrado');
+      return { ops: [{ col: 'documentos', id: v.id, dado: e.doc }, ...e.ops], texto: 'Marcou “' + v.nome + '” como ' + SIT_DOC[s].toLowerCase().replace('junta', 'Junta') + (e.ops.length ? ' e atualizou o cadastro dos sócios' : '') };
+    }
   },
   lancamento: {
     titulo: (v, x) => (v.id ? 'Editar ' : 'Nova ') + (x.tipo === 'receita' ? 'receita' : 'despesa'),

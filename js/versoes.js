@@ -1,5 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.2.0', data: '2026-12-31', titulo: 'Situação e versões de documentos', itens: [
+    'Documentos com situação: pendente de assinatura, assinado ou registrado na Junta.',
+    'Substituição do arquivo, com as versões anteriores guardadas.',
+    'Alteração contratual atualiza o cadastro dos sócios somente quando marcada como registrada.'] },
   { v: '1.1.0', data: '2026-12-31', titulo: 'Dados societários', itens: [
     'Qualificação dos sócios, capital subscrito, integralizado e a integralizar, com prazo.',
     'Nova movimentação de sócio: integralização de capital.',
