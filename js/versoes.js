@@ -1,5 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.5.0', data: '2026-12-31', titulo: 'Importação de extratos', itens: [
+    'Leitura de OFX, CNAB 240 (extrato, cobrança e pagamentos), CNAB 400 (cobrança) e CSV, inclusive em .zip.',
+    'Conciliação antes de gravar: baixa em título aberto, novo lançamento, transferência ou já lançado.',
+    'O mesmo movimento não entra duas vezes, e o saldo do banco é comparado com o do sistema.'] },
   { v: '1.4.0', data: '2026-12-31', titulo: 'Valores do aditivo nos sócios', itens: [
     'Os valores de alteração contratual podem constar do cadastro dos sócios antes do registro, com aviso na página Sócios.',
     'Um botão alterna entre os valores do aditivo e os registrados.'] },

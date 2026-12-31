@@ -11,6 +11,7 @@ Identidade visual: variáveis no início de `estilo.css`, no padrão do sistema 
 | `js/core.js` | Regras de negócio (caixa, resultado, encargos, recorrências, retenções) |
 | `js/regimes.js` | Simples Nacional, lucro presumido e lucro real, regras de 2027 |
 | `js/dados.js` | Leitura e gravação no banco, desfazer e auditoria |
+| `js/importar.js` | Leitura de OFX, CNAB 240, CNAB 400 e CSV e conciliação; posições por banco em `L400` |
 | `js/local.js` | Banco, arquivos e downloads no navegador, para uso fora do claude.ai |
 | `js/formularios.js` | Formulários e validações |
 | `js/app.js` | Telas e ações |
@@ -19,4 +20,4 @@ Identidade visual: variáveis no início de `estilo.css`, no padrão do sistema 
 
 Valores são guardados em centavos. Testes: `node --test testes/*.test.js`.
 
-Dados reais e documentos da empresa ficam só no banco do sistema e não devem ser versionados aqui.
+Dados reais, extratos bancários e documentos da empresa ficam só no banco do sistema e não devem ser versionados aqui.
