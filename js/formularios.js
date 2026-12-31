@@ -139,8 +139,8 @@ const FORMS = {
   },
   socio: {
     titulo: v => v.id ? 'Editar sócio' : 'Novo sócio', ini: v => ({ ativo: v.ativo !== false }),
-    campos: () => [{ k: 'nome', n: 'Nome', req: 1 }, { k: 'participacao', n: 'Participação no capital (%)', t: 'pct' }, { k: 'ativo', n: 'Ativo', t: 'check' }],
-    salvar(D, d, v) { const t = d.participacao + Core.soma(D.socios.filter(s => s.id !== v.id && s.ativo !== false), s => s.participacao || 0); if (d.ativo && t > 100.001) throw Error('A soma das participações chegaria a ' + Core.fmtPct(Math.round(t * 100) / 100) + '.'); return { ops: [{ col: 'socios', id: v.id || Banco.novoId(), dado: { ...v, ...d } }], texto: (v.id ? 'Alterou' : 'Cadastrou') + ' o sócio “' + d.nome + '”' }; }
+    campos: () => [{ k: 'nome', n: 'Nome', req: 1 }, { k: 'participacao', n: 'Participação no capital (%)', t: 'pct' }, { k: 'cpf', n: 'CPF' }, { k: 'nascimento', n: 'Data de nascimento', t: 'data' }, { k: 'estadoCivil', n: 'Estado civil' }, { k: 'profissao', n: 'Profissão' }, { k: 'endereco', n: 'Endereço', larg: 1 }, { k: 'subscrito', n: 'Capital subscrito', t: 'brl' }, { k: 'integralizado', n: 'Integralizado na constituição', t: 'brl', d: 'Não movimenta o caixa. Os pagamentos seguintes entram em Nova movimentação.' }, { k: 'prazoCapital', n: 'Prazo para integralizar', t: 'data' }, { k: 'administrador', n: 'Administrador', t: 'check' }, { k: 'ativo', n: 'Ativo', t: 'check' }],
+    salvar(D, d, v) { if (d.integralizado > d.subscrito) throw Error('O valor integralizado supera o subscrito.'); const t = d.participacao + Core.soma(D.socios.filter(s => s.id !== v.id && s.ativo !== false), s => s.participacao || 0); if (d.ativo && t > 100.001) throw Error('A soma das participações chegaria a ' + Core.fmtPct(Math.round(t * 100) / 100) + '.'); return { ops: [{ col: 'socios', id: v.id || Banco.novoId(), dado: { ...v, ...d } }], texto: (v.id ? 'Alterou' : 'Cadastrou') + ' o sócio “' + d.nome + '”' }; }
   },
   transferencia: {
     titulo: () => 'Transferência entre contas', novo: () => ({ pagamento: Core.hoje() }),

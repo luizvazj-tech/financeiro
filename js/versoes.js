@@ -1,5 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.1.0', data: '2026-12-31', titulo: 'Dados societários', itens: [
+    'Qualificação dos sócios, capital subscrito, integralizado e a integralizar, com prazo.',
+    'Nova movimentação de sócio: integralização de capital.',
+    'NIRE, registro na Junta Comercial, capital social e regras do contrato social nas configurações.'] },
   { v: '1.0.0', data: '2026-12-31', titulo: 'Primeira versão', itens: [
     'Painel com saldo, resultado, projeção de caixa e avisos.',
     'Receitas e despesas com parcelamento, baixa parcial, encargos por atraso e exportação.',

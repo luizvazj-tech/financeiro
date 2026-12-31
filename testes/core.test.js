@@ -25,3 +25,4 @@ t('Presumido e Real conferem à mão',()=>{const r=G.comparar(I({R:110500000,iss
  const g=G.comparar(I({R:663000000,iss:0})).regimes[1];a.equal(g.itens[5][1],Math.round((500000000*.32+100000000*.384)*.09));
  a.equal(G.comparar(I({R:10000000,T:20000000})).regimes[2].itens[4][1],0)});
 t('base anual projeta o histórico curto',()=>{const D=base();D.lancamentos=[L({competencia:'2026-11-10',valor:1000}),L({competencia:'2026-12-10',valor:1000}),L({competencia:'2027-01-02',valor:9999})];const b=G.baseAnual(D,'2027-01-15');a.equal(b.n,2);a.equal(b.R,12000)});
+t('capital a integralizar e entrada no caixa',()=>{const D=base(),s={id:'s',subscrito:900000,integralizado:36000};D.retiradas=[{id:'1',socioId:'s',natureza:'integralizacao',valor:100000,data:'2026-05-01',contaId:'c'}];a.deepEqual(C.capital(D,s),{subscrito:900000,pago:136000,saldo:764000});a.equal(C.saldos(D,'2026-12-31').total,200000);a.equal(C.dre(D,'2026-01-01','2026-12-31').liquido,0)});

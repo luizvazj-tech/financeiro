@@ -50,11 +50,11 @@
     ['d-retencoes', 'Recolhimento de tributos retidos', 'despesa', 'NE'], ['d-emprestimos', 'Amortização de empréstimos', 'despesa', 'NE']
   ].map(([id, nome, tipo, grupo]) => ({ id, nome, tipo, grupo, ativa: true }));
   const PADRAO = {
-    empresa: 'Mallora', cnpj: '', constituicao: '', atividade: '', endereco: '', email: '', telefone: '', regime: '', multa: 0, juros: 0, reserva: 0, pix: '',
+    empresa: 'Mallora', cnpj: '', constituicao: '', atividade: '', endereco: '', email: '', telefone: '', nire: '', registro: '', capital: 0, regras: '', regime: '', multa: 0, juros: 0, reserva: 0, pix: '',
     limiteLucros: 5000000, aliqLucros: 10, aliqInss: 11, tetoInss: 0, centros: [], categorias: CATEGORIAS,
     mensagem: 'Prezado(a) {cliente},\n\nInformamos que se encontra em aberto a cobrança referente a {descricao}, com vencimento em {vencimento}, no valor de {valor}.{encargos}\n\n{pix}Caso o pagamento já tenha sido efetuado, pedimos a gentileza de desconsiderar este aviso.\n\nAtenciosamente,\n{empresa}'
   };
-  const NATUREZAS = { prolabore: ['Pró-labore', -1], lucros: ['Distribuição de lucros', -1], adiantamento: ['Adiantamento de lucros', -1], mutuo: ['Empréstimo ao sócio', -1], aporte: ['Aporte na empresa', 1], devolucao: ['Devolução pelo sócio', 1] };
+  const NATUREZAS = { prolabore: ['Pró-labore', -1], lucros: ['Distribuição de lucros', -1], adiantamento: ['Adiantamento de lucros', -1], mutuo: ['Empréstimo ao sócio', -1], integralizacao: ['Integralização de capital', 1], aporte: ['Aporte na empresa', 1], devolucao: ['Devolução pelo sócio', 1] };
   const PERIODOS = { 1: 'Mensal', 2: 'Bimestral', 3: 'Trimestral', 6: 'Semestral', 12: 'Anual' };
 
   const cat = (D, id) => D.config.categorias.find(c => c.id === id) || { id, nome: 'Sem categoria', grupo: 'ADM' };
@@ -167,8 +167,10 @@
     const total = soma(mes, s => s.valor) + valor, retido = soma(mes, s => s.irrf || 0), incide = total > D.config.limiteLucros;
     return { total, retido, incide, irrf: incide ? Math.max(0, Math.round(total * D.config.aliqLucros / 100) - retido) : 0 };
   }
+  // Capital do sócio: subscrito, já integralizado (na constituição e por movimentações) e saldo devido.
+  function capital(D, s) { const pago = (s.integralizado || 0) + soma(D.retiradas.filter(r => r.socioId === s.id && r.natureza === 'integralizacao'), r => r.valor); return { subscrito: s.subscrito || 0, pago, saldo: Math.max(0, (s.subscrito || 0) - pago) }; }
   function dividir(total, n) { const b = Math.floor(total / n), r = total - b * n; return Array.from({ length: n }, (_, i) => b + (i < r ? 1 : 0)); }
 
-  const Core = { MESES, GRUPOS, PADRAO, NATUREZAS, PERIODOS, hoje, ym, partes, fimMes, addDias, addMes, addMeses, noMes, dias, meses, fmtData, fmtMes, mesCurto, num, brl, compacto, lerBRL, lerPct, pct, fmtPct, soma, cat, status, vivos, encargos, caixa, saldos, fluxo, saldoInv, aplicadoInv, ajusteInv, dre, porCategoria, porChave, ocorrencias, pendentes, deRecorrencia, projecao, aging, retencaoLucros, dividir };
+  const Core = { MESES, GRUPOS, PADRAO, NATUREZAS, PERIODOS, hoje, ym, partes, fimMes, addDias, addMes, addMeses, noMes, dias, meses, fmtData, fmtMes, mesCurto, num, brl, compacto, lerBRL, lerPct, pct, fmtPct, soma, cat, status, vivos, encargos, caixa, saldos, fluxo, saldoInv, aplicadoInv, ajusteInv, dre, porCategoria, porChave, ocorrencias, pendentes, deRecorrencia, projecao, aging, retencaoLucros, capital, dividir };
   if (typeof module !== 'undefined') module.exports = Core; else raiz.Core = Core;
 })(this);
