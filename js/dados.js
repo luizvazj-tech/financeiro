@@ -1,4 +1,4 @@
-// Camada de dados: banco do artefato (tempo real) ou memória (demonstração), com desfazer e trilha de auditoria.
+// Camada de dados: banco do artefato (tempo real), navegador (site estático) ou memória (demonstração), com desfazer e trilha de auditoria.
 const COLS = ['retiradas', 'investimentos', 'recorrencias', 'contatos', 'contas', 'socios', 'orcamentos', 'simulacoes', 'documentos', 'auditoria'];
 const ANO_BASE = 2024;
 const vazio = () => ({ lancamentos: [], config: { ...Core.PADRAO }, ...Object.fromEntries(COLS.map(c => [c, []])) });
@@ -6,7 +6,11 @@ const Banco = {
   D: vazio(), modo: 'conectando', pronto: false, desatualizado: false, usuario: null, uid: null, db: null, ouvir: () => {}, partes: {}, desfazer: null,
   novoId: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
   async iniciar() {
-    const c = window.claude; if (!c?.use) { this.modo = 'indisponivel'; return this.ouvir(); }
+    const c = window.claude; if (!c?.use) {
+      let l; try { l = await Local.criar(); } catch { this.modo = 'indisponivel'; return this.ouvir(); }
+      if (this.modo === 'demo') return;
+      Object.assign(this, { local: true, db: l.db, arquivos: l.arquivos, baixas: l.downloads, modo: 'banco' }); return this.assinar();
+    }
     const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
     if (this.modo === 'demo') return;
     this.usuario = user; this.uid = user ? await user.id().catch(() => null) : null;
@@ -52,6 +56,7 @@ const Banco = {
     this.desfazer = semDesfazer ? null : { ops: antes, texto };
     this.registrar(texto); if (this.modo === 'demo') this.ouvir();
   },
+  async lerArquivo(id) { const b = this.local ? await this.arquivos.ler(id) : await fetch('/_blob/' + id).then(r => r.ok ? r.blob() : null, () => null); if (!b) throw Error('O arquivo não pôde ser lido.'); return b; },
   async reverter() { const d = this.desfazer; if (!d) return; await this.gravar(d.ops, 'Desfeito: ' + d.texto, true); },
   // Trilha: um documento por sessão de uso, com vários eventos, para não esgotar o limite de documentos.
   reg: null, fila: Promise.resolve(),

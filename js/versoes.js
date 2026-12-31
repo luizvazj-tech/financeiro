@@ -1,5 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.3.0', data: '2026-12-31', titulo: 'Identidade visual Mallora', itens: [
+    'Cores, fonte, logotipo e menu no mesmo padrão do sistema Gestão de Obras.',
+    'Cópia de segurança passa a incluir os arquivos de Documentos.',
+    'O sistema também funciona em endereço próprio, com os dados guardados no navegador.'] },
   { v: '1.2.0', data: '2026-12-31', titulo: 'Situação e versões de documentos', itens: [
     'Documentos com situação: pendente de assinatura, assinado ou registrado na Junta.',
     'Substituição do arquivo, com as versões anteriores guardadas.',

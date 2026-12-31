@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Controle financeiro Mallora</title>
-<meta name="claude:search" content="Sistema de gestão financeira empresarial, em português. Registra receitas, despesas, retiradas de sócios, investimentos e cobranças recorrentes, com fluxo de caixa, orçamento, relatórios, apresentação em PDF, configurações e histórico de versões. Visual de folha técnica em azul-cobalto e branco. Também chamado de ERP financeiro, contas a pagar e a receber.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<meta name="claude:search" content="Sistema de gestão financeira empresarial, em português. Registra receitas, despesas, retiradas de sócios, investimentos e cobranças recorrentes, com fluxo de caixa, orçamento, relatórios, apresentação em PDF, configurações e histórico de versões. Visual em azul-marinho e dourado, com a marca Mallora. Também chamado de ERP financeiro, contas a pagar e a receber.">
+<link rel="icon" href="logo.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header id="faixa"><b id="empresa">Mallora</b><span>Controle financeiro</span><span id="versao"></span><claude-people></claude-people><claude-share></claude-share></header>
+<header id="faixa"><div class="in"><img src="logo.webp" alt="" width="68" height="68"><div class="mk"><b id="empresa">Mallora</b><strong>Controle Financeiro</strong><span id="versao"></span></div><claude-people></claude-people><claude-share></claude-share></div></header>
 <nav id="nav" aria-label="Seções"></nav>
 <main>
 <p id="faixa-demo" hidden>Demonstração com dados fictícios. Nada do que fizer aqui é gravado. <button type="button" data-a="sairdemo">Voltar aos meus dados</button></p>
@@ -23,6 +24,7 @@
 <script src="js/regimes.js"></script>
 <script src="js/versoes.js"></script>
 <script src="js/demo.js"></script>
+<script src="js/local.js"></script>
 <script src="js/dados.js"></script>
 <script src="js/graficos.js"></script>
 <script src="js/formularios.js"></script>
