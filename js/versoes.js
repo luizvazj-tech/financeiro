@@ -1,5 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.7.0', data: '2026-12-31', titulo: 'Dashboards no Painel', itens: [
+    'Painel com quatro visões: geral, clientes e cobranças, sócios e capital, caixa e investimentos.',
+    'Integralização do capital por sócio, inadimplência, receita por cliente e evolução dos investimentos.',
+    'Com poucos lançamentos, cada quadro informa o que falta e abre o cadastro correspondente.'] },
   { v: '1.6.5', data: '2026-12-31', titulo: 'Menu em uma linha', itens: [
     'No computador, os 15 menus ficam lado a lado, em uma só linha, com nomes curtos para Caixa, Extratos e Regimes.'] },
   { v: '1.6.4', data: '2026-12-31', titulo: 'Importação mais clara', itens: [

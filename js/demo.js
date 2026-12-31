@@ -4,7 +4,7 @@ function dadosDemo() {
   const ini = C.addMes(m0, -11), varia = (v, i) => Math.round(v * (1 + Math.sin(i * 1.7) * .16) / 1000) * 1000;
   D.config = { ...C.PADRAO, empresa: 'Empresa Exemplo Ltda.', multa: 2, juros: 1, reserva: 6000000, centros: ['Matriz', 'Projeto Norte'] };
   D.contas = [{ id: 'c1', nome: 'Conta corrente', banco: 'Banco Exemplo', saldoInicial: 8500000, dataSaldo: ini + '-01', ativa: true }, { id: 'c2', nome: 'Caixa interno', banco: '', saldoInicial: 300000, dataSaldo: ini + '-01', ativa: true }];
-  D.socios = [{ id: 's1', nome: 'Sócio A', participacao: 60, ativo: true }, { id: 's2', nome: 'Sócio B', participacao: 40, ativo: true }];
+  D.socios = [{ id: 's1', nome: 'Sócio A', participacao: 60, subscrito: 6000000, integralizado: 6000000, declarado: 6000000, ativo: true }, { id: 's2', nome: 'Sócio B', participacao: 40, subscrito: 4000000, integralizado: 2500000, declarado: 2500000, prazoCapital: C.addMes(m0, 14) + '-01', ativo: true }];
   D.contatos = ['Cliente Aurora', 'Cliente Boreal', 'Cliente Cedro', 'Cliente Delta'].map((nome, i) => ({ id: 'k' + i, nome, tipo: 'cliente', ativo: true })).concat([{ id: 'k9', nome: 'Imobiliária Exemplo', tipo: 'fornecedor', ativo: true }]);
   const rec = (id, tipo, descricao, contatoId, categoria, valor, dia) => D.recorrencias.push({ id, tipo, descricao, contatoId, categoria, valor, dia, periodo: 1, inicio: ini + '-01', fim: '', contaId: 'c1', indice: 'IPCA', proxReajuste: C.addMes(m0, 1) + '-01', ativa: true });
   rec('r1', 'receita', 'Assessoria mensal', 'k0', 'r-contratos', 2200000, 5); rec('r2', 'receita', 'Manutenção contratada', 'k1', 'r-contratos', 1450000, 10); rec('r3', 'receita', 'Suporte mensal', 'k2', 'r-contratos', 880000, 15);

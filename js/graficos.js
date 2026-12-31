@@ -38,9 +38,11 @@ const Graficos = {
     el.onpointerleave = el.onblur = some; el.onkeydown = e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { e.preventDefault(); e.stopPropagation(); ver((+el.dataset.i || 0) + k * (g.tipo === 'linha' ? 7 : 1)); } };
   },
   legenda: s => `<p class="leg">${s.map(x => `<span><i style="background:var(${x.cor})"></i>${esc(x.nome)}</span>`).join('')}</p>`,
+  // Quanto de um total já foi cumprido: uma linha por pessoa ou item.
+  medidores: l => `<div class="barras med">${l.map(x => `<div><span>${esc(x.nome)}</span><b>${Core.brl(x.valor)}</b><u><i style="width:${x.total ? Math.min(100, x.valor / x.total * 100) : 0}%;background:var(--s1)"></i></u><small>${esc(x.nota)}</small></div>`).join('')}</div>`,
   barras(l, max = 8, cor = '--s1') {
     if (!l.length) return '<p class="vz">Sem valores no período.</p>';
     const v = l.length > max ? [...l.slice(0, max - 1), { nome: 'Demais (' + (l.length - max + 1) + ')', valor: Core.soma(l.slice(max - 1), x => x.valor) }] : l, t = Math.max(...v.map(x => x.valor)), tot = Core.soma(l, x => x.valor);
-    return `<div class="barras">${v.map(x => `<div title="${Core.fmtPct(Core.pct(x.valor, tot))} do total"><span>${esc(x.nome)}</span><b>${Core.brl(x.valor)}</b><u><i style="width:${Math.max(.5, x.valor / t * 100)}%;background:var(${cor})"></i></u></div>`).join('')}</div>`;
+    return `<div class="barras">${v.map(x => `<div title="${Core.fmtPct(Core.pct(x.valor, tot))} do total"><span>${esc(x.nome)}</span><b>${Core.brl(x.valor)}</b><u><i style="width:${x.valor > 0 ? Math.max(.5, x.valor / t * 100) : 0}%;background:var(${cor})"></i></u></div>`).join('')}</div>`;
   }
 };
