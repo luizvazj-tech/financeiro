@@ -119,6 +119,32 @@ const FORMS = {
       return { ops: [{ col: 'recorrencias', id: v.id, dado: { ...v, valor, proxReajuste: Core.addMeses(d.data, 12), historico: [...(v.historico || []), { data: d.data, perc: d.perc, de: v.valor, para: valor }] } }, ...ab.map(l => ({ col: 'lancamentos', id: l.id, dado: { ...l, valor } }))], texto: 'Reajustou “' + v.descricao + '” em ' + Core.fmtPct(d.perc) + ', para ' + Core.brl(valor) };
     }
   },
+  // Inclusão de um depósito de sócio preparado em arquivo. Só acrescenta registros: os existentes não são tocados.
+  inclusao: {
+    titulo: () => 'Incluir depósito de sócio', botao: 'Incluir', semDesfazer: true,
+    intro: (D, v) => { const p = v.pac.deposito; return `${esc(Core.NATUREZAS[p.natureza][0])} de <b>${Core.brl(p.valor)}</b>, em ${Core.fmtData(p.data)}${v.pac.documento ? ', com o comprovante para Documentos' : ''}. Nenhum outro dado é alterado.`; },
+    campos: (D, v) => [{ ...CP.socio(D, v.socioId), larg: 1 }, { k: 'contaId', n: 'Conta que recebeu o depósito', t: 'sel', o: [...nomes(D.contas), ['+', 'Criar a conta ' + v.pac.conta]], vazio: 'Selecione', req: 1, larg: 1 }, { k: 'incluso', n: 'O saldo inicial informado para essa conta já inclui este depósito?', t: 'sel', o: [['nao', 'Não, somar o depósito ao saldo'], ['sim', 'Sim, não contar duas vezes']], vazio: 'Selecione', larg: 1 }],
+    pergunta(D, contaId, p) { const c = D.contas.find(x => x.id === contaId); return !!c && c.dataSaldo === p.data && c.saldoInicial >= p.valor; },
+    aviso(D, f, v) {
+      const p = v.pac.deposito, c = D.contas.find(x => x.id === f.contaId.value), s = D.socios.find(x => x.id === f.socioId.value), per = this.pergunta(D, f.contaId.value, p), t = []; f.incluso.closest('label').hidden = !per;
+      if (s && D.retiradas.some(r => r.socioId === s.id && r.valor === p.valor && Math.abs(Core.dias(r.data, p.data)) <= 3)) t.push('<b>Já há movimentação deste sócio com o mesmo valor em data próxima.</b> Se for o mesmo depósito, cancele.');
+      if (s?.subscrito && p.natureza === 'integralizacao') { const k = Core.capital(D, s); t.push(`Capital de ${esc(s.nome)}: ${Core.brl(k.pago + p.valor)} integralizados e ${Core.brl(Math.max(0, k.saldo - p.valor))} a integralizar.`); }
+      if (f.contaId.value === '+') t.push(`A conta começa com saldo zero em ${Core.fmtData(p.data)}. O saldo passa a ${Core.brl(p.valor)}.`);
+      else if (c && c.dataSaldo > p.data) t.push(`O saldo inicial da conta é de ${Core.fmtData(c.dataSaldo)}, posterior ao depósito, que por isso não altera o saldo.`);
+      else if (c && (!per || f.incluso.value)) t.push(`O saldo da conta passa a ${Core.brl(Core.saldos(D, Core.hoje()).contas[c.id] + (per && f.incluso.value === 'sim' ? 0 : p.valor))}.`);
+      return t.join('<br>');
+    },
+    antes(d, v) { if (this.pergunta(Banco.D, d.contaId, v.pac.deposito) && !d.incluso) throw Error('Informe se o saldo inicial já inclui este depósito.'); return v.pac.documento ? enviarArquivo(Object.assign(d, { arquivo: v.arq })) : null; }, falhou: descartarArquivo,
+    salvar(D, d, v) {
+      const { deposito: p, documento: doc } = v.pac, o = [], nova = d.contaId === '+', contaId = nova ? Banco.novoId() : d.contaId, s = D.socios.find(x => x.id === d.socioId); if (D.retiradas.some(r => r.id === p.id)) throw Error('Este depósito já foi incluído.');
+      if (nova) o.push({ col: 'contas', id: contaId, dado: { nome: v.pac.conta, banco: v.pac.conta, saldoInicial: 0, dataSaldo: p.data, ativa: true } });
+      // O saldo inicial é o do começo do dia: se já continha o depósito, ele é retirado dali para não contar duas vezes.
+      if (!nova && d.incluso === 'sim' && this.pergunta(D, contaId, p)) { const c = D.contas.find(x => x.id === contaId); o.push({ col: 'contas', id: c.id, dado: { ...c, saldoInicial: c.saldoInicial - p.valor } }); }
+      o.push({ col: 'retiradas', id: p.id, dado: { socioId: s.id, natureza: p.natureza, valor: p.valor, data: p.data, competencia: p.data, contaId, inss: 0, irrf: 0, ate2025: false, obs: p.obs || '' } });
+      if (doc && !D.documentos.some(x => x.id === doc.id)) o.push({ col: 'documentos', id: doc.id, dado: { nome: doc.nome, categoria: doc.categoria, emissao: p.data, validade: '', contatoId: '', obs: doc.obs || '', ...d.meta, enviado: Core.hoje() } });
+      return { ops: o, texto: 'Registrou ' + Core.NATUREZAS[p.natureza][0].toLowerCase() + ' de ' + s.nome + ', ' + Core.brl(p.valor) };
+    }
+  },
   retirada: {
     titulo: v => v.id ? 'Editar movimentação de sócio' : 'Nova movimentação de sócio', novo: () => ({ natureza: 'prolabore', data: Core.hoje(), competencia: Core.hoje() }),
     campos: (D, v) => [CP.socio(D, v.socioId), { k: 'natureza', n: 'Natureza', t: 'sel', o: Object.entries(Core.NATUREZAS).map(([k, n]) => [k, n[0]]), req: 1 }, { k: 'valor', n: 'Valor bruto', t: 'brl', req: 1 }, { k: 'data', n: 'Data do pagamento', t: 'data', req: 1 }, { k: 'competencia', n: 'Competência', t: 'data', req: 1 }, CP.conta(D, v.contaId),

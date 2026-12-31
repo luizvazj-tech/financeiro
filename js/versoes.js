@@ -1,5 +1,8 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.6.0', data: '2026-12-31', titulo: 'Depósito de sócio por arquivo', itens: [
+    'Inclusão de depósito de sócio com comprovante, sem substituir os dados existentes nem duplicar.',
+    'Cora incluída entre os bancos reconhecidos na importação de extratos.'] },
   { v: '1.5.0', data: '2026-12-31', titulo: 'Importação de extratos', itens: [
     'Leitura de OFX, CNAB 240 (extrato, cobrança e pagamentos), CNAB 400 (cobrança) e CSV, inclusive em .zip.',
     'Conciliação antes de gravar: baixa em título aberto, novo lançamento, transferência ou já lançado.',

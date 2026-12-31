@@ -88,9 +88,9 @@ const T = {
       `<section><h2>Saldo previsto para seis meses</h2>${linhaCaixa(D, pj)}</section><h2>Fluxo de caixa realizado</h2>${tabela(['Mês', '>Recebido', '>Pago', '>Sócios', '>Investimentos', '>Variação'], ms.map((m, i) => [C.mesCurto(m), C.num(fx[i].receita), C.num(fx[i].despesa), C.num(fx[i].socios), C.num(fx[i].investimentos), '<b>' + C.num(fx[i].liquido) + '</b>']))}` + (tr.length ? `<h2>Últimas transferências</h2>` + tabela(['Data', 'De', 'Para', '>Valor', ''], tr.map(l => [C.fmtData(l.pagamento), esc(conta(l.contaId)), esc(conta(l.contaDestino)), C.num(l.valor), `<div class="ac">${bt('excluir', 'Excluir', { f: 'lancamento', id: l.id })}</div>`])) : '');
   },
   importar(D) {
-    const m = F.imp, ajuda = `<details${m ? '' : ' open'}><summary>Como cada banco entrega os arquivos</summary>${tabela(['Banco', 'Nome do arquivo', 'Extensões', 'Observação', 'Leiaute do CNAB 400'], Object.entries(Importar.BANCOS).map(([c, b]) => [`${esc(b[0])} <small>${c.padStart(3, '0')}</small>`, esc(b[1]), esc(b[2]), esc(b[3]), +c === 260 ? 'Não se aplica' : Importar.L400[c] ? 'Conferido no manual' : 'Posições comuns, a confirmar']))}<p class="vz">O sistema reconhece o banco pelo conteúdo do arquivo, e não pelo nome. Outros bancos também são aceitos em OFX e CNAB 240.</p></details>`;
+    const m = F.imp, ajuda = `<details${m ? '' : ' open'}><summary>Como cada banco entrega os arquivos</summary>${tabela(['Banco', 'Nome do arquivo', 'Extensões', 'Observação', 'Leiaute do CNAB 400'], Object.entries(Importar.BANCOS).map(([c, b]) => [`${esc(b[0])} <small>${c.padStart(3, '0')}</small>`, esc(b[1]), esc(b[2]), esc(b[3]), +c === 260 ? 'Não se aplica' : +c === 403 ? 'Não localizado: use o OFX' : Importar.L400[c] ? 'Conferido no manual' : 'Posições comuns, a confirmar']))}<p class="vz">O sistema reconhece o banco pelo conteúdo do arquivo, e não pelo nome. Outros bancos também são aceitos em OFX e CNAB 240.</p></details>`;
     if (!D.contas.length) return topo('Importar extrato') + vazioTxt('Cadastre a conta bancária antes de importar.', bt('novo', 'Cadastrar conta', { f: 'conta' })) + ajuda;
-    const esc1 = `<label class="arq${m ? '' : ' pri'}">${m ? 'Trocar arquivo' : 'Escolher arquivo'}<input type="file" id="i-arq" accept=".ofx,.ret,.txt,.crt,.csv,.zip"></label>`;
+    const esc1 = `<label class="arq${m ? '' : ' pri'}">${m ? 'Trocar arquivo' : 'Escolher arquivo'}<input type="file" id="i-arq" accept=".ofx,.ret,.txt,.crt,.csv,.zip,.json"></label>`;
     if (!m) return topo('Importar extrato', esc1) + (F.impFim ? `<p class="nota">${esc(F.impFim)}</p>` : '') + '<p>Aceita OFX, retorno e extrato em CNAB 240, retorno de cobrança em CNAB 400 e extrato em CSV, inclusive dentro de um .zip. O arquivo é lido no próprio navegador e não é enviado a lugar algum. Nada é gravado antes da sua confirmação.</p>' + ajuda;
     const r = m.r, cs = D.contas.filter(c => c.ativa !== false || c.id === m.contaId), c = D.contas.find(x => x.id === m.contaId), n = a => m.itens.filter(i => a.includes(i.acao)).length, ex = (m.contaId ? m.itens : r.itens).filter(i => i.tipo !== 'tarifa'), qt = (k, a, b) => k + ' ' + (k === 1 ? a : b), cat = t => D.config.categorias.filter(x => x.tipo === t && x.ativa !== false).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(x => [x.id, x.nome]);
     const falta = t => m.itens.some(i => !i.fixo && i.acao === 'novo' && !i.categoria && (i.valor > 0) === (t === 'receita')), ab = abertos(D, 'receita').concat(abertos(D, 'despesa')), ds = ex.map(i => i.data), av = [...r.avisos], grava = n(['novo', 'baixa', 'transf']);
@@ -304,6 +304,7 @@ async function devolverArquivos(j) {
   for (const x of docs) x.arquivoId = novo[x.arquivoId] || x.arquivoId;
 }
 async function lerExtrato(arq) {
+  if (/\.json$/i.test(arq.name)) return restaurar(arq);
   try {
     if (arq.size > 10 * 1048576) throw Error('O arquivo passa de 10 MB.'); const r = await Importar.ler(new Uint8Array(await arq.arrayBuffer()), arq.name), cs = B.D.contas.filter(c => c.ativa !== false);
     const c = cs.find(x => r.conta && x.importConta === r.conta && x.importBanco === r.cod) || (cs.length === 1 ? cs[0] : null);
@@ -311,8 +312,20 @@ async function lerExtrato(arq) {
   } catch (e) { aviso(e instanceof RangeError ? 'O arquivo está danificado.' : e.message, 1); }
 }
 function reconciliar() { const m = F.imp; m.itens = m.contaId ? Importar.conciliar(B.D, m.r, m.contaId, C.hoje()) : []; desenhar(); }
+// Arquivo de inclusão: acrescenta um depósito de sócio e o comprovante, sem substituir o que já existe.
+function incluir(j) {
+  const p = j.deposito || {}, id = x => /^[\w.~:@+-]{1,150}$/.test(x || ''), d = j.documento, D = B.D;
+  const m = d ? /^data:([\w.+/-]+);base64,([\w+/=]+)$/.exec(d.conteudo || '') : null;
+  if (!id(p.id) || !(Number.isInteger(p.valor) && p.valor > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(p.data) || p.data > C.hoje() || C.NATUREZAS[p.natureza]?.[1] !== 1 || typeof j.conta !== 'string' || (d && (!id(d.id) || !m || !CAT_DOC.includes(d.categoria)))) return aviso('O arquivo de inclusão está incompleto ou danificado.', 1);
+  if (D.retiradas.some(r => r.id === p.id)) return aviso('Este depósito já foi incluído. Nada foi alterado.');
+  if (!D.socios.length) return aviso('Cadastre os sócios ou restaure a cópia de segurança antes de incluir o depósito.', 1);
+  const s = D.socios.find(x => x.id === p.socioId) || D.socios.find(x => x.nome.toLowerCase() === String(p.socio || '').toLowerCase()), cc = D.contas.filter(c => c.ativa !== false && [c.nome, c.banco].join(' ').toLowerCase().includes(j.conta.toLowerCase()));
+  const arq = m && new File([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], d.arquivo, { type: m[1] });
+  Janela.abrir('inclusao', { pac: j, arq, socioId: s?.id || '', contaId: cc.length === 1 ? cc[0].id : D.contas.length ? '' : '+' });
+}
 async function restaurar(arq) {
   let j; try { j = JSON.parse(await arq.text()); } catch { return aviso('O arquivo não é uma cópia de segurança válida.', 1); }
+  if (j?.sistema === 'controle-financeiro' && j.tipo === 'inclusao') return incluir(j);
   const cs = ['lancamentos', ...COLS.filter(c => c !== 'auditoria')]; if (j.sistema !== 'controle-financeiro' || !cs.every(c => Array.isArray(j.dados?.[c]) && j.dados[c].every(x => x && /^[\w.~:@+-]{1,150}$/.test(x.id)))) return aviso('O arquivo não é uma cópia de segurança deste sistema.', 1);
   const o = cs.flatMap(col => j.dados[col].map(x => ({ col, id: x.id, dado: x }))); if (j.dados.config) o.push({ col: 'config', id: 'geral', dado: j.dados.config });
   Janela.confirmar('Restaurar a cópia de segurança?', `São ${o.length} registros, de ${C.fmtData(j.data)}. Registros com o mesmo identificador serão substituídos.`, 'Restaurar', async () => { if (j.arquivos && B.modo !== 'demo') await devolverArquivos(j); await B.gravar(o, 'Restaurou cópia de segurança de ' + C.fmtData(j.data) + ', ' + o.length + ' registros'); aviso('Cópia restaurada.', 0, 1); });

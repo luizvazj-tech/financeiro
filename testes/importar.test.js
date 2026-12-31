@@ -50,3 +50,6 @@ t('crédito único do extrato reconhece os boletos já baixados; transferência 
   const D=base();D.lancamentos=[L({pagamento:'2026-03-10',importId:'cob|a'}),L({valor:20000,pagamento:'2026-03-10',importId:'cob|b'})];
   let r=await I.ler(enc(OFX(TR('1','20260310','700.00','LIQ COBRANCA')+TR('2','20260311','-100.00','TED'))),'e.ofx'),i=I.conciliar(D,r,'c','2026-12-31');a.equal(i[0].acao,'ja');i[1].acao='transf';i[1].alvo='d';
   const o=I.operacoes(D,i,'c',{},()=>'t1');D.lancamentos.push({...o.ops[0].dado,id:'t1'});r=await I.ler(enc(OFX(TR('7','20260311','100.00','TED RECEBIDA'))),'g.ofx');a.equal(I.conciliar(D,r,'d','2026-12-31')[0].acao,'ja')});
+t('Cora: código 403 no OFX e colunas próprias no CSV; crédito do sócio já registrado não duplica',async()=>{
+  const r=await I.ler(enc(OFX(TR('1','20260310','500.00','PIX RECEBIDO')).replace('0341','0403')),'e.ofx');a.equal(I.banco(r.cod),'Cora');const D=base();D.socios=[{id:'s'}];D.retiradas=[{id:'r',socioId:'s',natureza:'integralizacao',valor:50000,data:'2026-03-10',contaId:'c'}];a.equal(I.conciliar(D,r,'c','2026-12-31')[0].acao,'ja');
+  const v=await I.ler(new Uint8Array(Buffer.from('Data,Transação,Tipo Transação,Identificação,Valor\n10/03/2026,Pix enviado,DÉBITO,Fulano,20.00\n')),'c.csv');a.deepEqual([v.cod,v.itens[0].valor,v.itens[0].descricao],[403,-2000,'Pix enviado Fulano'])});

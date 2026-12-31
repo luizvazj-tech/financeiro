@@ -17,6 +17,7 @@
     208: ['BTG Pactual', 'RET_ ou CNAB', '.ret, .txt', 'Extrato também em .ofx.'],
     707: ['Banco Daycoval', 'CB ou RET', '.ret, .txt', 'Cobrança e cessão de recebíveis.'],
     260: ['Nubank', 'Não usa CNAB', '.ofx, .csv', 'Extrato em OFX ou CSV.'],
+    403: ['Cora', 'Não padronizado', '.ofx, .csv', 'No app ou no Cora Web, exporte o extrato em OFX.'],
     136: ['Unicred', 'RET ou código', '.ret, .txt', '']
   };
   const banco = c => BANCOS[c]?.[0] || (c ? 'Banco ' + String(c).padStart(3, '0') : '');
@@ -125,10 +126,10 @@
   function csv(t) {
     const l = t.split(/\r\n|\n|\r/).filter(x => x.trim()), sep = (l[0].match(/;/g) || []).length > (l[0].match(/,/g) || []).length ? ';' : ',';
     const campos = s => { const r = []; let c = '', q = false; for (let i = 0; i < s.length; i++) { const x = s[i]; if (q) { if (x === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += x; } else if (x === '"') q = true; else if (x === sep) { r.push(c); c = ''; } else c += x; } return r.concat(c); };
-    const cab = campos(l[0]).map(x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()), col = re => cab.findIndex(x => re.test(x)), iD = col(/^data/), iV = col(/^valor/), iT = col(/^(descricao|historico|lancamento)/), iI = col(/^identificador/);
-    if (iD < 0 || iV < 0 || iT < 0) erro('O CSV precisa ter as colunas Data, Valor e Descrição.');
-    const itens = []; let ruins = 0; for (const s of l.slice(1)) { const c = campos(s), m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(c[iD]?.trim()), data = m ? d8(m[1] + m[2] + m[3]) : a8((c[iD] || '').replace(/-/g, '').trim()), v = valor(c[iV]); if (!data || v == null) { ruins++; continue; } if (v) itens.push({ tipo: 'extrato', data, valor: v, descricao: limpa(c[iT] || '') || 'Movimento sem descrição', documento: '', id: iI < 0 ? '' : limpa(c[iI] || '') }); }
-    return [{ formato: 'CSV', cod: iI >= 0 && cab.length === 4 ? 260 : 0, agencia: '', conta: '', itens, saldo: null, avisos: ruins ? [ruins + ' linha(s) sem data ou valor válido foram desprezadas.'] : [], outros: 0 }];
+    const cab = campos(l[0]).map(x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()), col = re => cab.findIndex(x => re.test(x)), iD = col(/^data/), iV = col(/^valor/), iT = col(/^(descricao|historico|lancamento)/), iI = col(/^identificador/), iP = col(/^identificacao/), iC = col(/^tipo/), iX = iT < 0 ? col(/^transacao/) : iT, desc = c => limpa([c[iX], iT < 0 ? c[iP] : ''].filter(Boolean).join(' '));
+    if (iD < 0 || iV < 0 || iX < 0) erro('O CSV precisa ter as colunas Data, Valor e Descrição.');
+    const itens = []; let ruins = 0; for (const s of l.slice(1)) { const c = campos(s), m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(c[iD]?.trim()), data = m ? d8(m[1] + m[2] + m[3]) : a8((c[iD] || '').replace(/-/g, '').trim()), b = valor(c[iV]), v = b > 0 && /^d[eé]b/i.test((c[iC] || '').trim()) ? -b : b; if (!data || v == null) { ruins++; continue; } if (v) itens.push({ tipo: 'extrato', data, valor: v, descricao: desc(c) || 'Movimento sem descrição', documento: '', id: iI < 0 ? '' : limpa(c[iI] || '') }); }
+    return [{ formato: 'CSV', cod: iI >= 0 && cab.length === 4 ? 260 : iT < 0 && iP >= 0 ? 403 : 0, agencia: '', conta: '', itens, saldo: null, avisos: ruins ? [ruins + ' linha(s) sem data ou valor válido foram desprezadas.'] : [], outros: 0 }];
   }
   // Extrai os arquivos de um .zip (sem compressão ou deflate).
   async function zip(b) {
