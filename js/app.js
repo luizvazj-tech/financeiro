@@ -19,6 +19,15 @@ const ST = { aberto: 'A vencer', atrasado: 'Em atraso', pago: 'Quitado', cancela
 const chip = s => `<span class="chip ${s}">${ST[s]}</span>`;
 const abertos = (D, t) => C.vivos(D).filter(l => l.tipo === t && !l.pagamento);
 
+// No site próprio, os dados existem só no navegador: orienta a restauração inicial e lembra da cópia semanal. No claude.ai, orienta a transferência.
+const SITE = 'https://controle-financeiro-mallora.onrender.com', ultimaCopia = () => { try { return localStorage.getItem('copia') || ''; } catch { return ''; } };
+function faixaDados(D) {
+  if (B.modo !== 'banco') return '';
+  if (!B.local) return `<div class="faixa"><p>O endereço oficial passou a ser <a href="${SITE}" target="_blank" rel="noopener">${SITE.slice(8)}</a>. Baixe a cópia de segurança aqui e restaure-a lá. Depois, lance somente no novo endereço.</p>${downloads ? bt('backup', 'Baixar cópia de segurança', { cl: 'pri' }) : ''}</div>`;
+  const tem = ['lancamentos', ...COLS.filter(c => c !== 'auditoria')].some(c => D[c].length) || D.config.cnpj, u = ultimaCopia();
+  if (!tem) return '<div class="faixa"><p>Este navegador ainda não tem dados. Se já possui uma cópia de segurança, restaure-a para continuar.</p><label class="arq">Restaurar cópia de segurança<input type="file" id="c-arquivo" accept=".json"></label></div>';
+  return u && u > C.addDias(C.hoje(), -7) ? '' : `<div class="faixa"><p>${u ? 'A última cópia de segurança é de ' + C.fmtData(u) + '.' : 'Ainda não há cópia de segurança feita neste navegador.'} Os dados ficam somente aqui: guarde uma cópia por semana em outro local.</p>${bt('backup', 'Baixar cópia de segurança', { cl: 'pri' })}</div>`;
+}
 const T = {
   painel(D) {
     const h = C.hoje(), m = F.mes, de = m + '-01', ate = C.fimMes(m), R = C.dre(D, de, ate), s = C.saldos(D, h), ms = C.meses(C.addMes(m, -11), m), an = C.dre(D, C.addMes(m, -1) + '-01', C.fimMes(C.addMes(m, -1)));
@@ -26,7 +35,7 @@ const T = {
     const nada = !D.lancamentos.length && !D.recorrencias.length && !D.retiradas.length;
     const passos = [['Preencha os dados da empresa', D.config.cnpj || D.config.regime, 'ir', { p: 'configuracoes' }], ['Cadastre a conta bancária com o saldo atual', D.contas.length, 'novo', { f: 'conta' }], ['Cadastre os sócios', D.socios.length, 'novo', { f: 'socio' }], ['Cadastre os clientes', D.contatos.length, 'novo', { f: 'contato', tipo: 'cliente' }], ['Inclua as cobranças recorrentes ou o primeiro lançamento', !nada, 'novo', { f: 'recorrencia', tipo: 'receita' }]], falta = passos.filter(p => !p[1]);
     const ini = falta.length && B.modo === 'banco' && (nada || falta.length > 2) ? `<section class="passos"><h2>Primeiros passos</h2><ol>${passos.map(([t, ok, a, o]) => `<li class="${ok ? 'ok' : ''}"><span>${t}${ok ? ' <small>concluído</small>' : ''}</span>${ok ? '' : bt(a, 'Abrir', o)}</li>`).join('')}</ol>${nada ? `<p>Para conhecer o sistema antes de lançar dados reais, ${bt('demo', 'abra a demonstração', { cl: 'lk' })}. Ela usa dados fictícios e não grava nada.</p>` : ''}</section>` : '';
-    if (nada && ini) return topo('Painel') + ini;
+    if (nada && ini) return topo('Painel') + faixaDados(D) + ini;
     const pj = C.projecao(D, h, 6), cs = ms.map(x => C.dre(D, x + '-01', C.fimMes(x))), ser = [{ nome: 'Receita bruta', cor: '--s1', vals: cs.map(x => x.receita) }, { nome: 'Custos e despesas', cor: '--s2', vals: cs.map(x => x.despesas) }];
     const av = []; if (at.length) av.push([`${at.length} ${at.length > 1 ? 'recebimentos' : 'recebimento'} em atraso, ${C.brl(C.soma(at, l => l.valor))}`, 'filtrar', { p: 'receitas', st: 'atrasado' }, 1]); if (pg.length) av.push([`${pg.length} ${pg.length > 1 ? 'despesas vencidas' : 'despesa vencida'}, ${C.brl(C.soma(pg, l => l.valor))}`, 'filtrar', { p: 'despesas', st: 'atrasado' }, 1]);
     const pe = C.pendentes(D, C.ym(h)); if (pe.length) av.push([`${pe.length} lançamentos recorrentes a gerar até este mês`, 'ir', { p: 'cobrancas' }]);
@@ -35,7 +44,7 @@ const T = {
     const dv = D.documentos.filter(d => d.validade && d.validade <= C.addDias(h, 30)); if (dv.length) av.push([`${dv.length} ${dv.length > 1 ? 'documentos vencidos ou a vencer' : 'documento vencido ou a vencer'} em 30 dias`, 'ir', { p: 'documentos' }]);
     const dp = D.documentos.filter(d => d.situacao === 'pendente' || d.situacao === 'assinado' && d.efeitos); for (const d of dp) av.push([`${d.nome}: ${d.situacao === 'pendente' ? 'pendente de assinatura' : 'assinado, aguarda registro na Junta'}`, 'ir', { p: 'documentos' }]);
     const an12 = C.dre(D, h.slice(0, 4) + '-01-01', h); if (an12.lucros > Math.max(0, an12.liquido)) av.push(['Lucros distribuídos no ano superam o resultado do ano', 'ir', { p: 'socios' }, 1]);
-    return topo('Painel', navMes('painel', m) + bt('novo', 'Nova receita', { f: 'lancamento', tipo: 'receita' }) + bt('novo', 'Nova despesa', { f: 'lancamento', tipo: 'despesa' })) + ini +
+    return topo('Painel', navMes('painel', m) + bt('novo', 'Nova receita', { f: 'lancamento', tipo: 'receita' }) + bt('novo', 'Nova despesa', { f: 'lancamento', tipo: 'despesa' })) + faixaDados(D) + ini +
       `<p class="mancha">${esc(C.fmtMes(m)[0].toUpperCase() + C.fmtMes(m).slice(1))} ${ate < h ? 'fechou' : 'tem até agora'} ${R.liquido < 0 ? 'prejuízo' : 'resultado'} de <b>${C.brl(Math.abs(R.liquido))}</b></p>
       <section class="kpis k3">${kpi('Saldo em caixa hoje', C.brl(s.total), D.contas.length + (D.contas.length === 1 ? ' conta' : ' contas'))}${kpi('Receita bruta do mês', C.brl(R.receita), 'mês anterior: ' + C.brl(an.receita))}${kpi('Custos e despesas do mês', C.brl(R.despesas), 'mês anterior: ' + C.brl(an.despesas))}${kpi('A receber em atraso', C.brl(C.soma(at, l => l.valor)), tits(at.length), at.length)}${kpi('Lucros distribuídos no mês', C.brl(R.lucros), 'pró-labore: ' + C.brl(R.prolabore))}${kpi('Investimentos e bens', C.brl(C.soma(D.investimentos, C.saldoInv)), D.investimentos.length + ' itens')}</section>
       <div class="g2"><section><h2>Receita e despesa por competência</h2>${Graficos.legenda(ser)}${Graficos.por('colunas', { rot: ms.map(C.mesCurto), titulos: ms.map(C.fmtMes), series: ser }, 'Receita bruta e despesas dos últimos doze meses')}${verTab(['Mês', '>Receita', '>Despesas', '>Resultado'], ms.map((x, i) => [C.mesCurto(x), C.num(cs[i].receita), C.num(cs[i].despesas), C.num(cs[i].liquido)]))}</section>
@@ -186,7 +195,7 @@ function dadosApresentacao(D, de, ate) {
     meses: ms.map(m => { const r = C.dre(D, m + '-01', C.fimMes(m)); return { rot: C.mesCurto(m), r: r.receita, d: r.despesas }; }), dre: x.linhas.map((l, i) => [l[0], l[1], y.linhas[i][1], l[2]]), despesas: C.porCategoria(D, 'despesa', de, ate), clientes: C.porChave(D, 'receita', 'contatoId', nomeC, de, ate), socios: resumoSocios(D, de, ate).map(s => [s.nome, s.pl, s.lu, s.ou, s.ap]), aging: C.aging(D, h, 'receita') };
 }
 const csv = p => '\ufeff' + [p.cab, ...p.lin].map(l => l.map(v => { v = String(v ?? ''); if (/^[=+@\t\r]|^-(?![\d.,]+$)/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
-async function salvarArq(filename, data) { try { await downloads.save({ filename, data }); aviso('Arquivo entregue para download.'); } catch (e) { if (e.code !== 'declined') aviso(e.code ? 'Não foi possível salvar o arquivo neste acesso. Abra o sistema em um navegador.' : e.message, 1); } }
+async function salvarArq(filename, data, feito) { try { await downloads.save({ filename, data }); feito?.(); aviso('Arquivo entregue para download.'); } catch (e) { if (e.code !== 'declined') aviso(e.code ? 'Não foi possível salvar o arquivo neste acesso. Abra o sistema em um navegador.' : e.message, 1); } }
 async function copiar(t, ok) { try { await navigator.clipboard.writeText(t); aviso(ok); return true; } catch { return false; } }
 
 function desenhar() {
@@ -244,7 +253,7 @@ const A = {
   backup: (_, b) => { b.disabled = true; tentar(async () => {
     const { auditoria, ...d } = B.D, arquivos = {};
     if (B.modo !== 'demo') for (const x of d.documentos.flatMap(v => [v, ...(v.versoes || [])])) arquivos[x.arquivoId] = await emTexto(await B.lerArquivo(x.arquivoId));
-    await salvarArq('copia-seguranca-' + C.hoje() + '.json', JSON.stringify({ sistema: 'controle-financeiro', versao: VERSOES[0].v, data: C.hoje(), dados: d, arquivos }));
+    await salvarArq('copia-seguranca-' + C.hoje() + '.json', JSON.stringify({ sistema: 'controle-financeiro', versao: VERSOES[0].v, data: C.hoje(), dados: d, arquivos }), () => { if (B.local && B.modo !== 'demo') { try { localStorage.setItem('copia', C.hoje()); } catch { } agendar(); } });
   }).finally(() => { b.disabled = false; }); }
 };
 const emTexto = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(Error('O arquivo não pôde ser lido.')); r.readAsDataURL(b); });
