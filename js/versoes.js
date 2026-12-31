@@ -1,5 +1,7 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.6.5', data: '2026-12-31', titulo: 'Menu em uma linha', itens: [
+    'No computador, os 15 menus ficam lado a lado, em uma só linha, com nomes curtos para Caixa, Extratos e Regimes.'] },
   { v: '1.6.4', data: '2026-12-31', titulo: 'Importação mais clara', itens: [
     'Lançamento preparado pode ser aberto por link, sem arquivo, para simples confirmação.',
     'Botão em Sócios para corrigir o capital que o contrato declara pago e ninguém pagou.',

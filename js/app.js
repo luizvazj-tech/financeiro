@@ -1,6 +1,8 @@
 // Telas, navegação e ações.
 {
 const C = Core, B = Banco, PAG = [['painel', 'Painel'], ['receitas', 'Receitas'], ['despesas', 'Despesas'], ['cobrancas', 'Cobranças'], ['socios', 'Sócios'], ['investimentos', 'Investimentos'], ['caixa', 'Caixa e contas'], ['importar', 'Importar extrato'], ['orcamento', 'Orçamento'], ['relatorios', 'Relatórios'], ['regimes', 'Regimes tributários'], ['documentos', 'Documentos'], ['cadastros', 'Cadastros'], ['configuracoes', 'Configurações'], ['atualizacoes', 'Atualizações']];
+// Nomes curtos, só no menu, para caber em uma linha; o nome completo está no título da página e ao passar o cursor.
+const CURTO = { caixa: 'Caixa', importar: 'Extratos', regimes: 'Regimes' };
 const h0 = C.hoje(), F = { mes: C.ym(h0), receitas: { mes: C.ym(h0), st: '', cat: '', q: '', n: 100 }, despesas: { mes: C.ym(h0), st: '', cat: '', q: '', n: 100 }, rec: 'receita', ate: C.ym(h0), ano: +h0.slice(0, 4), rel: 'dre', per: 'mes', de: C.ym(h0) + '-01', fim: C.fimMes(C.ym(h0)), cad: 'cliente', logQ: '', logN: 60, reg: null, docQ: '', docC: '', imp: null, impFim: '' };
 let pagina = 'painel', sujo = false, downloads = null;
 const bt = (a, t, o = {}) => `<button type="button" data-a="${a}"${Object.entries(o).filter(([k]) => k !== 'cl').map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}${o.cl ? ` class="${o.cl}"` : ''}>${esc(t)}</button>`;
@@ -225,7 +227,7 @@ async function copiar(t, ok) { try { await navigator.clipboard.writeText(t); avi
 function desenhar() {
   const D = B.D, foco = document.activeElement, id = foco?.closest?.('main') && foco.id, pos = id && foco.type === 'search' ? foco.selectionStart : null, sl = $('#slides')?.scrollLeft;
   document.body.classList.toggle('demo', B.modo === 'demo'); $('#empresa').textContent = D.config.empresa; $('#versao').textContent = (B.local ? 'dados salvos neste navegador, versão ' : 'versão ') + VERSOES[0].v; $('#faixa-demo').hidden = B.modo !== 'demo';
-  $('#nav').innerHTML = PAG.map(([k, n]) => `<a href="#${k}"${k === pagina ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+  $('#nav').innerHTML = PAG.map(([k, n]) => `<a href="#${k}" title="${n}"${k === pagina ? ' aria-current="page"' : ''}>${CURTO[k] || n}</a>`).join('');
   const al = $('#alerta'), tx = B.pronto && B.desatualizado ? (B.falha ? 'A conexão com o banco foi encerrada. Recarregue a página antes de lançar.' : 'Sem confirmação do banco: os números podem estar desatualizados ou incompletos.') : ''; al.textContent = tx; al.hidden = !tx;
   Graficos.limpar(); const m = $('#tela');
   if (!B.pronto) { m.innerHTML = B.modo === 'conectando' || (B.modo === 'banco' && !B.desatualizado) ? '<p class="espera">Carregando os dados da empresa…</p>' : `<div class="vazio"><h1>${B.modo === 'negado' ? 'Acesso restrito' : 'Os dados ainda não puderam ser carregados'}</h1><p>${B.modo === 'negado' ? 'Os dados financeiros são visíveis apenas ao proprietário e às pessoas convidadas como editoras.' : 'Verifique a conexão e se o navegador permite guardar dados neste site (a navegação anônima pode impedir). Depois, recarregue a página.'}</p>${bt('demo', 'Ver demonstração com dados fictícios')}</div>`; return; }
