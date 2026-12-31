@@ -1,0 +1,14 @@
+// Histórico de versões do sistema. A primeira entrada é a versão em uso.
+const VERSOES = [
+  { v: '1.0.0', data: '2026-12-31', titulo: 'Primeira versão', itens: [
+    'Painel com saldo, resultado, projeção de caixa e avisos.',
+    'Receitas e despesas com parcelamento, baixa parcial, encargos por atraso e exportação.',
+    'Cobranças recorrentes de clientes e despesas fixas, com geração sem duplicidade e reajuste anual.',
+    'Movimentações dos sócios, com controle da retenção sobre lucros (Lei 9.250/1995, art. 6º-A).',
+    'Investimentos e bens, com aportes, resgates, rendimentos e depreciação.',
+    'Contas, transferências, fluxo de caixa projetado e orçamento anual.',
+    'Comparativo anual entre Simples Nacional, lucro presumido e lucro real, com as regras de 2027 e simulações salvas.',
+    'Documentos da empresa, com categorias, validade e aviso de vencimento.',
+    'Relatórios gerenciais, apresentação em tela e em PDF, planilhas CSV.',
+    'Configurações, trilha de auditoria, cópia de segurança e restauração.'] }
+];

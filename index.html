@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle financeiro Mallora</title>
+<meta name="claude:search" content="Sistema de gestão financeira empresarial, em português. Registra receitas, despesas, retiradas de sócios, investimentos e cobranças recorrentes, com fluxo de caixa, orçamento, relatórios, apresentação em PDF, configurações e histórico de versões. Visual de folha técnica em azul-cobalto e branco. Também chamado de ERP financeiro, contas a pagar e a receber.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header id="faixa"><b id="empresa">Mallora</b><span>Controle financeiro</span><span id="versao"></span><claude-people></claude-people><claude-share></claude-share></header>
+<nav id="nav" aria-label="Seções"></nav>
+<main>
+<p id="faixa-demo" hidden>Demonstração com dados fictícios. Nada do que fizer aqui é gravado. <button type="button" data-a="sairdemo">Voltar aos meus dados</button></p>
+<p id="alerta" role="status" hidden></p>
+<div id="tela"><p class="espera">Carregando os dados da empresa…</p></div>
+</main>
+<dialog id="janela"></dialog>
+<div id="aviso" role="status" hidden></div>
+<script src="js/core.js"></script>
+<script src="js/regimes.js"></script>
+<script src="js/versoes.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/graficos.js"></script>
+<script src="js/formularios.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
