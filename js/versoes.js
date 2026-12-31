@@ -1,5 +1,11 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.6.4', data: '2026-12-31', titulo: 'Importação mais clara', itens: [
+    'Lançamento preparado pode ser aberto por link, sem arquivo, para simples confirmação.',
+    'Botão em Sócios para corrigir o capital que o contrato declara pago e ninguém pagou.',
+    'Botão Restaurar arquivo no topo de Configurações, sem filtro de extensão, que em celulares podia ocultar o arquivo.',
+    'Recusas e erros de importação aparecem em janela, com o motivo, e não em aviso passageiro.',
+    'Concluída a importação do capital, o sistema abre a página Sócios.'] },
   { v: '1.6.3', data: '2026-12-31', titulo: 'Atualização automática da página', itens: [
     'A página confere se há versão nova ao abrir, ao voltar a ela e antes de ler um arquivo, e se atualiza sem perder dados.',
     'A recusa de um arquivo informa o nome dele, a versão em uso e o motivo.',

@@ -23,9 +23,9 @@ const abertos = (D, t) => C.vivos(D).filter(l => l.tipo === t && !l.pagamento);
 const SITE = 'https://controle-financeiro-mallora.onrender.com', ultimaCopia = () => { try { return localStorage.getItem('copia') || ''; } catch { return ''; } };
 function faixaDados(D) {
   if (B.modo !== 'banco') return '';
-  if (!B.local) return `<div class="faixa"><p>O endereço oficial passou a ser <a href="${SITE}" target="_blank" rel="noopener">${SITE.slice(8)}</a>. Baixe a cópia de segurança aqui e restaure-a lá. Depois, lance somente no novo endereço.</p>${downloads ? bt('backup', 'Baixar cópia de segurança', { cl: 'pri' }) : ''}</div>`;
+  if (!B.local) return `<div class="faixa"><p>O endereço oficial é <a href="${SITE}" target="_blank" rel="noopener">${SITE.slice(8)}</a>, com dados guardados somente no navegador. Os registros feitos aqui não vão para lá: lance somente no endereço oficial.</p>${downloads ? bt('backup', 'Baixar cópia de segurança', { cl: 'pri' }) : ''}</div>`;
   const tem = ['lancamentos', ...COLS.filter(c => c !== 'auditoria')].some(c => D[c].length) || D.config.cnpj, u = ultimaCopia();
-  if (!tem) return '<div class="faixa"><p>Este navegador ainda não tem dados. Se já possui uma cópia de segurança, restaure-a para continuar.</p><label class="arq">Restaurar cópia de segurança<input type="file" id="c-arquivo" accept=".json"></label></div>';
+  if (!tem) return '<div class="faixa"><p>Este navegador ainda não tem dados. Se já possui uma cópia de segurança, restaure-a para continuar.</p><label class="arq">Restaurar cópia de segurança<input type="file" id="c-arquivo"></label></div>';
   return u && u > C.addDias(C.hoje(), -7) ? '' : `<div class="faixa"><p>${u ? 'A última cópia de segurança é de ' + C.fmtData(u) + '.' : 'Ainda não há cópia de segurança feita neste navegador.'} Os dados ficam somente aqui: guarde uma cópia por semana em outro local.</p>${bt('backup', 'Baixar cópia de segurança', { cl: 'pri' })}</div>`;
 }
 // Alteração contratual ainda não registrada: informa quais valores os cadastros exibem e permite alternar.
@@ -90,7 +90,7 @@ const T = {
   importar(D) {
     const m = F.imp, ajuda = `<details${m ? '' : ' open'}><summary>Como cada banco entrega os arquivos</summary>${tabela(['Banco', 'Nome do arquivo', 'Extensões', 'Observação', 'Leiaute do CNAB 400'], Object.entries(Importar.BANCOS).map(([c, b]) => [`${esc(b[0])} <small>${c.padStart(3, '0')}</small>`, esc(b[1]), esc(b[2]), esc(b[3]), +c === 260 ? 'Não se aplica' : +c === 403 ? 'Não localizado: use o OFX' : Importar.L400[c] ? 'Conferido no manual' : 'Posições comuns, a confirmar']))}<p class="vz">O sistema reconhece o banco pelo conteúdo do arquivo, e não pelo nome. Outros bancos também são aceitos em OFX e CNAB 240.</p></details>`;
     if (!D.contas.length) return topo('Importar extrato') + vazioTxt('Cadastre a conta bancária antes de importar.', bt('novo', 'Cadastrar conta', { f: 'conta' })) + ajuda;
-    const esc1 = `<label class="arq${m ? '' : ' pri'}">${m ? 'Trocar arquivo' : 'Escolher arquivo'}<input type="file" id="i-arq" accept=".ofx,.ret,.txt,.crt,.csv,.zip,.json"></label>`;
+    const esc1 = `<label class="arq${m ? '' : ' pri'}">${m ? 'Trocar arquivo' : 'Escolher arquivo'}<input type="file" id="i-arq"></label>`;
     if (!m) return topo('Importar extrato', esc1) + (F.impFim ? `<p class="nota">${esc(F.impFim)}</p>` : '') + '<p>Aceita OFX, retorno e extrato em CNAB 240, retorno de cobrança em CNAB 400 e extrato em CSV, inclusive dentro de um .zip. O arquivo é lido no próprio navegador e não é enviado a lugar algum. Nada é gravado antes da sua confirmação.</p>' + ajuda;
     const r = m.r, cs = D.contas.filter(c => c.ativa !== false || c.id === m.contaId), c = D.contas.find(x => x.id === m.contaId), n = a => m.itens.filter(i => a.includes(i.acao)).length, ex = (m.contaId ? m.itens : r.itens).filter(i => i.tipo !== 'tarifa'), qt = (k, a, b) => k + ' ' + (k === 1 ? a : b), cat = t => D.config.categorias.filter(x => x.tipo === t && x.ativa !== false).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(x => [x.id, x.nome]);
     const falta = t => m.itens.some(i => !i.fixo && i.acao === 'novo' && !i.categoria && (i.valor > 0) === (t === 'receita')), ab = abertos(D, 'receita').concat(abertos(D, 'despesa')), ds = ex.map(i => i.data), av = [...r.avisos], grava = n(['novo', 'baixa', 'transf']);
@@ -132,9 +132,9 @@ const T = {
   },
   configuracoes(D) {
     const c = D.config, bl = (t, cs) => `<fieldset><legend>${t}</legend><div class="campos">${cs.map(x => campo(x, x.k === 'centros' ? c.centros.join('\n') : c[x.k], 'c-')).join('')}</div></fieldset>`;
-    return topo('Configurações') + `<form id="f-cfg" novalidate>${CFG.map(([t, cs]) => bl(t, cs)).join('')}<p class="erro" role="alert" hidden></p><div class="salvar"><button class="pri">Salvar configurações</button></div></form>
+    return topo('Configurações', '<label class="arq pri">Restaurar arquivo<input type="file" id="c-arquivo"></label>') + `<form id="f-cfg" novalidate>${CFG.map(([t, cs]) => bl(t, cs)).join('')}<p class="erro" role="alert" hidden></p><div class="salvar"><button class="pri">Salvar configurações</button></div></form>
       <h2>Categorias</h2><p>${bt('novo', 'Nova categoria', { f: 'categoria' })}</p>${tabela(['Categoria', 'Tipo', 'Posição no resultado', ''], [...c.categorias].sort((a, b) => b.tipo.localeCompare(a.tipo) || a.nome.localeCompare(b.nome, 'pt-BR')).map(x => { const l = [esc(x.nome), x.tipo === 'receita' ? 'Receita' : 'Despesa', C.GRUPOS[x.grupo][1], `<div class="ac">${bt('editar', 'Editar', { f: 'categoria', id: x.id })}</div>`]; if (!x.ativa) l.cl = 'off'; return l; }))}
-      <h2>Cópia de segurança</h2><p>${B.local ? 'Os dados ficam somente neste navegador. Baixe uma cópia com regularidade e guarde-a em local seguro: limpar os dados do navegador apaga tudo. ' : ''}Reúne cadastros, lançamentos, configurações e os arquivos de Documentos em um só arquivo. A trilha de auditoria não entra. A restauração acrescenta ou substitui registros pelo identificador e não apaga os que não constam do arquivo.</p><div class="linha">${downloads ? bt('backup', 'Baixar cópia de segurança') : '<span class="vz">O download não está disponível neste acesso.</span>'}<label class="arq">Restaurar arquivo<input type="file" id="c-arquivo" accept=".json"></label></div>
+      <h2>Cópia de segurança</h2><p>${B.local ? 'Os dados ficam somente neste navegador. Baixe uma cópia com regularidade e guarde-a em local seguro: limpar os dados do navegador apaga tudo. ' : ''}Reúne cadastros, lançamentos, configurações e os arquivos de Documentos em um só arquivo. A trilha de auditoria não entra. A restauração, no botão do topo desta página, acrescenta ou substitui registros pelo identificador e não apaga os que não constam do arquivo.</p><div class="linha">${downloads ? bt('backup', 'Baixar cópia de segurança') : '<span class="vz">O download não está disponível neste acesso.</span>'}</div>
       <h2>Demonstração</h2><p>Abre o sistema com dados fictícios. Seus dados reais não são alterados.</p><p>${B.modo === 'demo' ? '' : bt('demo', 'Abrir demonstração')}</p>`;
   },
   atualizacoes(D) {
@@ -231,13 +231,14 @@ function desenhar() {
   if (!B.pronto) { m.innerHTML = B.modo === 'conectando' || (B.modo === 'banco' && !B.desatualizado) ? '<p class="espera">Carregando os dados da empresa…</p>' : `<div class="vazio"><h1>${B.modo === 'negado' ? 'Acesso restrito' : 'Os dados ainda não puderam ser carregados'}</h1><p>${B.modo === 'negado' ? 'Os dados financeiros são visíveis apenas ao proprietário e às pessoas convidadas como editoras.' : 'Verifique a conexão e se o navegador permite guardar dados neste site (a navegação anônima pode impedir). Depois, recarregue a página.'}</p>${bt('demo', 'Ver demonstração com dados fictícios')}</div>`; return; }
   m.innerHTML = T[pagina](D); Graficos.montar(m); nomearUsuarios(m);
   if (sl && $('#slides')) $('#slides').scrollLeft = sl;
+  abrirLink();
   if (id) { const e = document.getElementById(id); e?.focus({ preventScroll: true }); if (pos != null) e?.setSelectionRange(pos, pos); }
 }
 async function nomearUsuarios(m) { const es = $$('[data-u]', m).filter(e => e.dataset.u); if (!es.length || !B.usuario || B.modo === 'demo') return; try { const p = await B.usuario.profiles([...new Set(es.map(e => e.dataset.u))]); es.forEach(e => e.textContent = p[e.dataset.u]?.name || 'Usuário'); } catch { } }
 let quadro; const agendar = () => { if (sujo) return; cancelAnimationFrame(quadro); quadro = requestAnimationFrame(desenhar); };
 B.ouvir = agendar;
 function ir(p) { sujo = false; if (location.hash === '#' + p) { pagina = p; desenhar(); } else location.hash = p; }
-function rota() { const p = location.hash.slice(1); pagina = PAG.some(x => x[0] === p) ? p : 'painel'; sujo = false; desenhar(); scrollTo(0, 0); $('#nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+function rota() { guardarLink(); const p = location.hash.slice(1); pagina = PAG.some(x => x[0] === p) ? p : 'painel'; sujo = false; desenhar(); scrollTo(0, 0); $('#nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 
 const COL = { lancamento: 'lancamentos', baixa: 'lancamentos', recorrencia: 'recorrencias', reajuste: 'recorrencias', retirada: 'retiradas', investimento: 'investimentos', movinv: 'investimentos', contato: 'contatos', conta: 'contas', documento: 'documentos', situacao: 'documentos', substituir: 'documentos', socio: 'socios', simulacao: 'simulacoes' };
 const emUso = (f, id) => { const D = B.D; return { contato: () => D.lancamentos.concat(D.recorrencias, D.documentos).some(l => l.contatoId === id), conta: () => D.lancamentos.some(l => l.contaId === id || l.contaDestino === id) || D.retiradas.some(r => r.contaId === id) || D.recorrencias.some(r => r.contaId === id) || D.investimentos.some(i => i.movs.some(m => m.contaId === id)), socio: () => D.retiradas.some(r => r.socioId === id) }[f]?.(); };
@@ -267,6 +268,7 @@ const A = {
     if (x.baixas) p.push(x.baixas + (x.baixas > 1 ? ' baixas' : ' baixa')); if (x.novos) p.push(x.novos + (x.novos > 1 ? ' novos lançamentos' : ' novo lançamento')); if (x.transf) p.push(x.transf + (x.transf > 1 ? ' transferências' : ' transferência'));
     const tx = 'Importou ' + m.r.nome + ' em “' + c.nome + '”: ' + p.join(', '); await B.gravar(x.ops, tx); F.imp = null; F.impFim = tx + '.'; desenhar(); aviso('Importação concluída.', 0, 1);
   }).finally(() => { b.disabled = false; }); },
+  naopago: () => Janela.confirmar('Corrigir o capital integralizado?', 'O capital que o contrato declara integralizado deixa de contar como pago. Continuam valendo os pagamentos lançados em Nova movimentação.', 'Corrigir', async () => { await B.gravar(C.capitalDeclarado(B.D, B.D.socios.map(s => s.id)), 'Corrigiu o capital: o valor declarado no contrato não foi pago'); aviso('Capital corrigido. Lance os pagamentos em Nova movimentação.', 0, 1); }),
   abrirarq: d => { const w = open('', '_blank'); tentar(async () => { try { const u = URL.createObjectURL(await B.lerArquivo(d.id)); if (w) w.location = u; else location.assign(u); } catch (e) { w?.close(); throw e; } }); },
   baseatual: () => { const b = Regimes.baseAnual(B.D, C.hoje()); if (!b.n) return aviso('Ainda não há um mês completo de lançamentos.', 1); for (const k of 'RFPETK') F.reg[k] = b[k]; desenhar(); },
   salvarsim: () => tentar(async () => { if (!F.reg?.R) throw Error('Informe a receita bruta anual.'); const x = Regimes.comparar(F.reg), par = Object.fromEntries(Object.keys(Regimes.PADRAO).map(k => [k, F.reg[k]])), ant = B.D.config.regimes || Regimes.PADRAO, o = [{ col: 'simulacoes', id: B.novoId(), dado: { data: C.hoje(), entrada: { ...F.reg }, resultado: x.regimes, melhor: x.melhor, regras: '2027' } }]; if (Object.keys(par).some(k => par[k] !== ant[k])) o.push({ col: 'config', id: 'geral', dado: { ...B.D.config, regimes: par } }); await B.gravar(o, 'Salvou simulação de regimes tributários'); aviso('Simulação salva.', 0, 1); }),
@@ -314,6 +316,7 @@ async function lerExtrato(arq) {
 function reconciliar() { const m = F.imp; m.itens = m.contaId ? Importar.conciliar(B.D, m.r, m.contaId, C.hoje()) : []; desenhar(); }
 // Divergência entre o capital que o ato declara integralizado e o efetivamente pago.
 function notaCapital(D) {
+  if (D.socios.some(s => s.integralizado && s.declarado == null)) return `<div class="faixa"><p>Há capital lançado como pago no cadastro, conforme o contrato. Se ninguém o pagou de fato, corrija: o valor passa a constar só como declarado, e cada pagamento entra em Nova movimentação.</p>${bt('naopago', 'Ninguém pagou esse valor', { cl: 'pri' })}</div>`;
   const l = D.socios.map(s => ({ s, pago: C.capital(D, s).pago })), f = l.filter(x => x.pago < (x.s.declarado || 0)); if (!f.length) return '';
   return `<p class="nota g"><b>O contrato declara ${C.brl(C.soma(l, x => x.s.declarado || 0))} integralizados; foram pagos ${C.brl(C.soma(l, x => x.pago))}.</b> Abaixo do declarado: ${f.map(x => `${esc(x.s.nome)}, ${C.brl(x.pago)} de ${C.brl(x.s.declarado)}`).join('; ')}. Enquanto o capital não estiver todo integralizado, os sócios respondem solidariamente pelo que falta (Código Civil, art. 1.052).</p>`;
 }
@@ -321,19 +324,23 @@ function notaCapital(D) {
 function incluir(j) {
   const p = j.deposito || {}, id = x => /^[\w.~:@+-]{1,150}$/.test(x || ''), d = j.documento, D = B.D;
   const m = d ? /^data:([\w.+/-]+);base64,([\w+/=]+)$/.exec(d.conteudo || '') : null;
-  if (!id(p.id) || !(Number.isInteger(p.valor) && p.valor > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(p.data) || p.data > C.hoje() || C.NATUREZAS[p.natureza]?.[1] !== 1 || typeof j.conta !== 'string' || (d && (!id(d.id) || !m || !CAT_DOC.includes(d.categoria)))) return aviso('O arquivo de inclusão está incompleto ou danificado.', 1);
-  // Sem sócios no sistema, o arquivo traz também o cadastro. Só entra o que não existe.
-  const base = !D.socios.length && j.base, cs = ['socios', 'documentos']; if (base && !cs.every(c => Array.isArray(base[c]) && base[c].every(x => x && id(x.id)))) return aviso('O arquivo de inclusão está incompleto ou danificado.', 1);
-  const novos = base ? cs.flatMap(col => base[col].filter(x => !B.achar(col, x.id)).map(x => ({ col, id: x.id, dado: x }))) : []; if (base?.config && !D.config.cnpj) novos.push({ col: 'config', id: 'geral', dado: { ...D.config, ...base.config } });
-  if (!D.socios.length && !novos.length) return aviso('Cadastre os sócios ou restaure a cópia de segurança antes de incluir o depósito.', 1);
+  if (!id(p.id) || !(Number.isInteger(p.valor) && p.valor > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(p.data) || p.data > C.hoje() || C.NATUREZAS[p.natureza]?.[1] !== 1 || typeof j.conta !== 'string' || (d && (!id(d.id) || !m || !CAT_DOC.includes(d.categoria)))) return recusar('O arquivo de inclusão está incompleto ou danificado.');
+  // Sem sócios no sistema, o arquivo traz também o cadastro. Cadastro vindo de link é parcial (sem CPF nem endereço): o arquivo completa só o que falta.
+  const parcial = D.socios.some(x => x.parcial), base = (!D.socios.length || parcial) && j.base, cs = ['socios', 'documentos']; if (base && !cs.every(c => Array.isArray(base[c]) && base[c].every(x => x && id(x.id)))) return recusar('O arquivo de inclusão está incompleto ou danificado.');
+  const vazios = (a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).filter(([k, v]) => a[k] == null || a[k] === '')) });
+  const novos = base ? cs.flatMap(col => base[col].filter(x => !B.achar(col, x.id)).map(x => ({ col, id: x.id, dado: x }))) : [];
+  if (base && parcial && !j.link) for (const x of base.socios) { const s = B.achar('socios', x.id); if (s?.parcial) { const { parcial: _, ...r } = s; novos.push({ col: 'socios', id: x.id, dado: vazios(r, x) }); } }
+  if (base?.config && (!D.config.cnpj || (parcial && !j.link))) novos.push({ col: 'config', id: 'geral', dado: D.config.cnpj ? vazios(D.config, base.config) : { ...D.config, ...base.config } });
+  if (!D.socios.length && !novos.length) return recusar('Cadastre os sócios ou restaure a cópia de segurança antes de incluir o depósito.');
   const X = C.comOps(D, novos); let pre = [...novos, ...(Array.isArray(j.capitalDeclarado) ? C.capitalDeclarado(X, j.capitalDeclarado) : [])];
   // Valores do aditivo antes do registro, se o usuário ainda não escolheu entre eles e os registrados.
   const Y = C.comOps(D, pre), at = Y.documentos.find(x => x.id === j.antecipar), r = at?.efeitos && !at.efeitos.aplicado && at.efeitos.antecipado == null && C.efeitosDoc(Y, { ...at, efeitos: { ...at.efeitos, antecipado: true } }, false);
   if (r) pre = [...new Map([...pre, ...r.ops, { col: 'documentos', id: at.id, dado: r.doc }].map(o => [o.col + '/' + o.id, o])).values()];
   const s = X.socios.find(x => x.id === p.socioId) || X.socios.find(x => x.nome.toLowerCase() === String(p.socio || '').toLowerCase());
-  const falta = !D.retiradas.some(r => r.id === p.id || (r.socioId === s?.id && r.natureza === p.natureza && r.valor === p.valor && Math.abs(C.dias(r.data, p.data)) <= 3)); if (!falta && !pre.length) return aviso('Este depósito já foi incluído. Nada foi alterado.');
+  const falta = !D.retiradas.some(r => r.id === p.id || (r.socioId === s?.id && r.natureza === p.natureza && r.valor === p.valor && Math.abs(C.dias(r.data, p.data)) <= 3)); 
   const cc = D.contas.filter(c => c.ativa !== false && [c.nome, c.banco].join(' ').toLowerCase().includes(j.conta.toLowerCase()));
   const arq = m && !B.achar('documentos', d.id) && new File([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], d.arquivo, { type: m[1] });
+  if (!falta && !pre.length && !arq) return Janela.informar('Nada a importar', 'Este depósito já foi incluído. Nada foi alterado.');
   const anexos = novos.some(o => o.col === 'documentos') && B.modo !== 'demo' && (async () => { await devolverArquivos({ dados: { documentos: base.documentos }, arquivos: j.arquivos }); for (const o of pre) if (o.col === 'documentos') o.dado = { ...o.dado, arquivoId: base.documentos.find(x => x.id === o.id)?.arquivoId || o.dado.arquivoId }; });
   Janela.abrir('inclusao', { pac: j, pre, falta, arq, anexos, socioId: s?.id || '', contaId: cc.length === 1 ? cc[0].id : D.contas.length ? '' : '+' });
 }
@@ -341,15 +348,27 @@ function incluir(j) {
 let conferindo = 0;
 async function atualizar(sempre, depois) {
   if (window.claude?.use || B.modo === 'demo' || (!sempre && Date.now() - conferindo < 60000)) return false; conferindo = Date.now();
-  const v = await fetch('js/versoes.js?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.text() : '').then(t => /\bv: '([\d.]+)'/.exec(t)?.[1]).catch(() => null);
+  const v = await Promise.race([fetch('js/versoes.js?t=' + Date.now(), { cache: 'no-store' }), new Promise((_, n) => setTimeout(n, 5000))]).then(r => r.ok ? r.text() : '').then(t => /\bv: '([\d.]+)'/.exec(t)?.[1]).catch(() => null);
   if (!v || v === VERSOES[0].v || new URLSearchParams(location.search).get('v') === v || sujo || $('#janela').open) return false;
   if (depois) try { sessionStorage.setItem('depois', depois); } catch { /* sem aviso após recarregar */ } location.replace('?v=' + v + location.hash); return true;
 }
-async function restaurar(arq) {
+// Link de inclusão (#incluir=…): o conteúdo vai no fragmento, que o navegador não envia ao servidor. Sai do endereço assim que é lido.
+function guardarLink() { const m = /^#incluir=([\w-]+)$/.exec(location.hash); if (!m) return; try { sessionStorage.setItem('incluir', m[1]); } catch { F.link = m[1]; } history.replaceState(null, '', location.pathname + location.search + '#socios'); }
+function abrirLink() {
+  if (!B.local || !B.podeGravar() || $('#janela').open) return; let t = F.link; try { t = t || sessionStorage.getItem('incluir'); sessionStorage.removeItem('incluir'); } catch { /* sem armazenamento de sessão */ } F.link = null; if (!t) return;
+  try {
+    const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); if (j.tipo !== 'inclusao') throw Error('tipo');
+    incluir({ tipo: j.tipo, conta: j.conta, deposito: j.deposito, capitalDeclarado: j.capitalDeclarado, antecipar: j.antecipar, link: true, base: j.base && { socios: j.base.socios.map(s => ({ ...s, parcial: true })), documentos: [], config: j.base.config } });
+  } catch { recusar('O link está incompleto. Copie-o de novo, por inteiro.'); }
+}
+// Toda recusa fica em janela, e não em aviso passageiro, para que o motivo possa ser lido.
+const recusar = t => Janela.informar('O arquivo não foi importado', t);
+async function restaurar(arq) { try { aviso('Lendo o arquivo…'); await lerCopia(arq); } catch (e) { recusar('Ocorreu um erro ao ler “' + arq.name + '”: ' + e.message); } }
+async function lerCopia(arq) {
   if (await atualizar(true, 'O sistema foi atualizado. Selecione o arquivo novamente.')) return;
-  let j; try { j = JSON.parse(await arq.text()); } catch { return aviso(`“${arq.name}” não pôde ser lido: está vazio, incompleto ou em outro formato. Baixe-o de novo, sem abri-lo nem salvá-lo em outro programa.`, 1); }
+  let j; try { j = JSON.parse(await arq.text()); } catch { return recusar(`“${arq.name}” não pôde ser lido: está vazio, incompleto ou em outro formato. Baixe-o de novo, sem abri-lo nem salvá-lo em outro programa.`); }
   if (j?.sistema === 'controle-financeiro' && j.tipo === 'inclusao') return incluir(j);
-  const cs = ['lancamentos', ...COLS.filter(c => c !== 'auditoria')]; if (j.sistema !== 'controle-financeiro' || !cs.every(c => Array.isArray(j.dados?.[c]) && j.dados[c].every(x => x && /^[\w.~:@+-]{1,150}$/.test(x.id)))) return aviso(`“${arq.name}” não é uma cópia de segurança deste sistema (versão em uso: ${VERSOES[0].v}).`, 1);
+  const cs = ['lancamentos', ...COLS.filter(c => c !== 'auditoria')]; if (j?.sistema !== 'controle-financeiro' || !cs.every(c => Array.isArray(j.dados?.[c]) && j.dados[c].every(x => x && /^[\w.~:@+-]{1,150}$/.test(x.id)))) return recusar(`“${arq.name}” não é uma cópia de segurança deste sistema (versão em uso: ${VERSOES[0].v}).`);
   const o = cs.flatMap(col => j.dados[col].map(x => ({ col, id: x.id, dado: x }))); if (j.dados.config) o.push({ col: 'config', id: 'geral', dado: j.dados.config });
   Janela.confirmar('Restaurar a cópia de segurança?', `São ${o.length} registros, de ${C.fmtData(j.data)}. Registros com o mesmo identificador serão substituídos.`, 'Restaurar', async () => { if (j.arquivos && B.modo !== 'demo') await devolverArquivos(j); await B.gravar(o, 'Restaurou cópia de segurança de ' + C.fmtData(j.data) + ', ' + o.length + ' registros'); aviso('Cópia restaurada.', 0, 1); });
 }
