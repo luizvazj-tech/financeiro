@@ -171,7 +171,8 @@
   function capital(D, s) { const pago = (s.integralizado || 0) + soma(D.retiradas.filter(r => r.socioId === s.id && r.natureza === 'integralizacao'), r => r.valor); return { subscrito: s.subscrito || 0, pago, saldo: Math.max(0, (s.subscrito || 0) - pago) }; }
   // Efeitos societários de um documento: gravam-se no registro (campo "para") e voltam atrás se o registro for desmarcado (campo "de").
   function efeitosDoc(D, doc, registrado) {
-    const e = doc.efeitos; if (!e || !!e.aplicado === registrado) return { ops: [], doc };
+    // efeitos.antecipado: por decisão do usuário, os valores do ato já constam dos cadastros antes do registro.
+    const e = doc.efeitos; registrado = registrado || !!e?.antecipado; if (!e || !!e.aplicado === registrado) return { ops: [], doc };
     const lado = registrado ? 'para' : 'de', o = (e.socios || []).map(x => { const s = D.socios.find(y => y.id === x.id); if (!s) throw Error('Um dos sócios previstos neste documento não está mais cadastrado.'); return { col: 'socios', id: s.id, dado: { ...s, ...x[lado] } }; });
     // Texto das regras editado pelo usuário é preservado.
     if (e.regras && D.config.regras === e.regras[registrado ? 'de' : 'para']) o.push({ col: 'config', id: 'geral', dado: { ...D.config, regras: e.regras[lado] } });

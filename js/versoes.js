@@ -1,5 +1,8 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.4.0', data: '2026-12-31', titulo: 'Valores do aditivo nos sócios', itens: [
+    'Os valores de alteração contratual podem constar do cadastro dos sócios antes do registro, com aviso na página Sócios.',
+    'Um botão alterna entre os valores do aditivo e os registrados.'] },
   { v: '1.3.1', data: '2026-12-31', titulo: 'Endereço próprio', itens: [
     'Painel orienta a transferência dos dados para o endereço próprio.',
     'Lembrete semanal de cópia de segurança quando os dados ficam no navegador.'] },

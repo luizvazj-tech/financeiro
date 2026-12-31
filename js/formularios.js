@@ -53,13 +53,13 @@ const FORMS = {
   },
   situacao: {
     titulo: () => 'Situação do documento', ini: v => ({ situacao: { pendente: 'assinado', assinado: 'registrado' }[v.situacao] || v.situacao }),
-    intro: (D, v) => esc(v.nome) + '.' + (v.efeitos ? ` Quando registrado, as participações passam a ser: ${v.efeitos.socios.map(x => esc(D.socios.find(s => s.id === x.id)?.nome || 'sócio removido') + ', ' + Core.fmtPct(x.para.participacao)).join('; ')}.` : ''),
+    intro: (D, v) => esc(v.nome) + '.' + (v.efeitos ? ` ${v.efeitos.aplicado ? 'Participações já lançadas nos cadastros' : 'Quando registrado, as participações passam a ser'}: ${v.efeitos.socios.map(x => esc(D.socios.find(s => s.id === x.id)?.nome || 'sócio removido') + ', ' + Core.fmtPct(x.para.participacao)).join('; ')}.` : ''),
     campos: () => [{ k: 'situacao', n: 'Situação', t: 'sel', o: Object.entries(SIT_DOC), req: 1, larg: 1 }, { k: 'assinatura', n: 'Data da assinatura', t: 'data', semOpc: 1 }, { k: 'registro', n: 'Data do registro na Junta', t: 'data', semOpc: 1 }, { k: 'protocolo', n: 'Número do registro ou protocolo', larg: 1 }],
     aviso(D, f, v) {
       const s = f.situacao.value; f.assinatura.closest('label').hidden = s === 'pendente'; for (const k of ['registro', 'protocolo']) f[k].closest('label').hidden = s !== 'registrado';
       if (s === 'registrado') return v.efeitos && !v.efeitos.aplicado ? 'Ao salvar, o cadastro dos sócios e as regras do contrato social são atualizados.' : '';
-      if (v.efeitos?.aplicado) return 'Ao salvar, o cadastro dos sócios volta à composição anterior ao registro.';
-      return s === 'assinado' && v.efeitos ? 'A assinatura não altera o cadastro dos sócios: perante a sociedade e terceiros, a cessão de quotas vale a partir da averbação (Código Civil, art. 1.057, parágrafo único). Apresente o ato à Junta em até 30 dias da assinatura (art. 1.151, § 1º).' : '';
+      if (v.efeitos?.aplicado && !v.efeitos.antecipado) return 'Ao salvar, o cadastro dos sócios volta à composição anterior ao registro.';
+      return s === 'assinado' && v.efeitos ? (v.efeitos.aplicado ? 'Os valores já constam dos cadastros, mas perante' : 'A assinatura não altera o cadastro dos sócios: perante') + ' a sociedade e terceiros, a cessão de quotas vale a partir da averbação (Código Civil, art. 1.057, parágrafo único). Apresente o ato à Junta em até 30 dias da assinatura (art. 1.151, § 1º).' : '';
     },
     salvar(D, d, v) {
       const h = Core.hoje(), s = d.situacao; if (s !== 'pendente' && !d.assinatura) throw Error('Informe a data da assinatura.'); if (s === 'registrado' && !d.registro) throw Error('Informe a data do registro.'); if (s !== 'pendente' && d.assinatura > h || s === 'registrado' && d.registro > h) throw Error('A data não pode ser futura.'); if (s === 'registrado' && d.registro < d.assinatura) throw Error('O registro não pode ser anterior à assinatura.');
