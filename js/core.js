@@ -167,8 +167,20 @@
     const total = soma(mes, s => s.valor) + valor, retido = soma(mes, s => s.irrf || 0), incide = total > D.config.limiteLucros;
     return { total, retido, incide, irrf: incide ? Math.max(0, Math.round(total * D.config.aliqLucros / 100) - retido) : 0 };
   }
-  // Capital do sócio: subscrito, já integralizado (na constituição e por movimentações) e saldo devido.
+  // Capital do sócio: subscrito, efetivamente pago (cadastro e movimentações) e saldo devido. O que o ato apenas declara fica em s.declarado.
   function capital(D, s) { const pago = (s.integralizado || 0) + soma(D.retiradas.filter(r => r.socioId === s.id && r.natureza === 'integralizacao'), r => r.valor); return { subscrito: s.subscrito || 0, pago, saldo: Math.max(0, (s.subscrito || 0) - pago) }; }
+  // Passa a tratar como só declarado o capital que o ato diz integralizado, mas ninguém pagou. Registros já corrigidos não são tocados.
+  function capitalDeclarado(D, ids) {
+    const o = [], decl = {}, troca = x => { if (x?.integralizado == null) return x; const { integralizado, ...r } = x; return { ...r, declarado: integralizado }; };
+    for (const d of D.documentos) if (d.efeitos?.socios) {
+      const l = d.efeitos.socios.map(x => ({ ...x, de: troca(x.de), para: troca(x.para) })); for (const x of l) if (d.efeitos.aplicado || decl[x.id] == null) decl[x.id] = x[d.efeitos.aplicado ? 'para' : 'de']?.declarado;
+      if (d.efeitos.socios.some(x => x.de?.integralizado != null || x.para?.integralizado != null)) o.push({ col: 'documentos', id: d.id, dado: { ...d, efeitos: { ...d.efeitos, socios: l } } });
+    }
+    for (const s of D.socios) if (ids.includes(s.id) && s.declarado == null) o.push({ col: 'socios', id: s.id, dado: { ...s, integralizado: 0, declarado: decl[s.id] ?? s.integralizado ?? 0 } });
+    return o;
+  }
+  // Prévia dos dados com as operações aplicadas, sem gravar.
+  function comOps(D, ops) { const r = { ...D }; for (const o of ops) if (o.col === 'config') r.config = { ...r.config, ...o.dado }; else r[o.col] = [...r[o.col].filter(x => x.id !== o.id), ...(o.dado ? [{ ...o.dado, id: o.id }] : [])]; return r; }
   // Efeitos societários de um documento: gravam-se no registro (campo "para") e voltam atrás se o registro for desmarcado (campo "de").
   function efeitosDoc(D, doc, registrado) {
     // efeitos.antecipado: por decisão do usuário, os valores do ato já constam dos cadastros antes do registro.
@@ -180,6 +192,6 @@
   }
   function dividir(total, n) { const b = Math.floor(total / n), r = total - b * n; return Array.from({ length: n }, (_, i) => b + (i < r ? 1 : 0)); }
 
-  const Core = { MESES, GRUPOS, PADRAO, NATUREZAS, PERIODOS, hoje, ym, partes, fimMes, addDias, addMes, addMeses, noMes, dias, meses, fmtData, fmtMes, mesCurto, num, brl, compacto, lerBRL, lerPct, pct, fmtPct, soma, cat, status, vivos, encargos, caixa, saldos, fluxo, saldoInv, aplicadoInv, ajusteInv, dre, porCategoria, porChave, ocorrencias, pendentes, deRecorrencia, projecao, aging, retencaoLucros, capital, efeitosDoc, dividir };
+  const Core = { MESES, GRUPOS, PADRAO, NATUREZAS, PERIODOS, hoje, ym, partes, fimMes, addDias, addMes, addMeses, noMes, dias, meses, fmtData, fmtMes, mesCurto, num, brl, compacto, lerBRL, lerPct, pct, fmtPct, soma, cat, status, vivos, encargos, caixa, saldos, fluxo, saldoInv, aplicadoInv, ajusteInv, dre, porCategoria, porChave, ocorrencias, pendentes, deRecorrencia, projecao, aging, retencaoLucros, capital, capitalDeclarado, comOps, efeitosDoc, dividir };
   if (typeof module !== 'undefined') module.exports = Core; else raiz.Core = Core;
 })(this);

@@ -1,5 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.6.1', data: '2026-12-31', titulo: 'Capital efetivamente pago', itens: [
+    'O capital integralizado mostra somente o que foi pago; o valor declarado no contrato aparece à parte.',
+    'Aviso em Sócios quando o contrato declara mais do que foi pago.',
+    'O arquivo de inclusão corrige o capital, traz o cadastro dos sócios se faltar e não duplica o depósito.'] },
   { v: '1.6.0', data: '2026-12-31', titulo: 'Depósito de sócio por arquivo', itens: [
     'Inclusão de depósito de sócio com comprovante, sem substituir os dados existentes nem duplicar.',
     'Cora incluída entre os bancos reconhecidos na importação de extratos.'] },
