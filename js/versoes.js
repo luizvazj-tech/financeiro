@@ -1,5 +1,9 @@
 // Histórico de versões do sistema. A primeira entrada é a versão em uso.
 const VERSOES = [
+  { v: '1.8.0', data: '2027-01-01', titulo: 'Versão consolidada', itens: [
+    'Arquivo único com o cadastro da empresa, os sócios conforme o aditivo, o capital efetivamente pago e todos os documentos.',
+    'A integração preenche o que falta, não substitui o que já foi preenchido e não duplica documentos nem depósitos.',
+    'Sócios mostra só o capital pago, sem a coluna do valor declarado no contrato.'] },
   { v: '1.7.0', data: '2026-12-31', titulo: 'Dashboards no Painel', itens: [
     'Painel com quatro visões: geral, clientes e cobranças, sócios e capital, caixa e investimentos.',
     'Integralização do capital por sócio, inadimplência, receita por cliente e evolução dos investimentos.',

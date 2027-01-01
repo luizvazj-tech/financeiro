@@ -121,8 +121,8 @@ const FORMS = {
   },
   // Arquivo de inclusão: depósito de sócio e correção do capital declarado e não pago. v.pre traz as operações sem escolha do usuário.
   inclusao: {
-    titulo: v => v.pre.length ? 'Corrigir o capital integralizado' : v.falta ? 'Incluir depósito de sócio' : 'Incluir comprovante', botao: 'Confirmar', semDesfazer: true, depois: () => ir('socios'),
-    intro: (D, v) => { const p = v.pac.deposito; return (v.pre.length ? 'O capital passa a mostrar somente o que foi efetivamente pago. ' : '') + (v.falta ? `${esc(Core.NATUREZAS[p.natureza][0])} de <b>${Core.brl(p.valor)}</b>, em ${Core.fmtData(p.data)}${v.arq ? ', com o comprovante para Documentos' : ''}. ` : 'O depósito já está registrado e não será lançado de novo. ') + 'Os demais lançamentos não são alterados.'; },
+    titulo: v => v.pac.completo ? 'Integrar dados e documentos' : v.pre.length ? 'Corrigir o capital integralizado' : v.falta ? 'Incluir depósito de sócio' : 'Incluir comprovante', botao: 'Confirmar', semDesfazer: true, depois: () => ir('socios'),
+    intro: (D, v) => { const p = v.pac.deposito, nd = v.pre.filter(o => o.col === 'documentos' && !D.documentos.some(x => x.id === o.id)).length + (v.arq ? 1 : 0); return (v.pac.completo ? `Sócios e capital conforme o aditivo, contando como integralizado só o que foi pago. ${nd ? nd + (nd === 1 ? ' documento novo' : ' documentos novos') : 'Nenhum documento novo'}. ` : v.pre.length ? 'O capital passa a mostrar somente o que foi efetivamente pago. ' : '') + (v.falta ? `${esc(Core.NATUREZAS[p.natureza][0])} de <b>${Core.brl(p.valor)}</b>, em ${Core.fmtData(p.data)}${v.arq ? ', com o comprovante para Documentos' : ''}. ` : 'O depósito já está registrado e não será lançado de novo. ') + 'Os demais lançamentos não são alterados.'; },
     campos(D, v) { if (!v.falta) return []; D = Core.comOps(D, v.pre); return [{ ...CP.socio(D, v.socioId), larg: 1 }, { k: 'contaId', n: 'Conta que recebeu o depósito', t: 'sel', o: [...nomes(D.contas), ['+', 'Criar a conta ' + v.pac.conta]], vazio: 'Selecione', req: 1, larg: 1 }, { k: 'incluso', n: 'O saldo inicial informado para essa conta já inclui este depósito?', t: 'sel', o: [['nao', 'Não, somar o depósito ao saldo'], ['sim', 'Sim, não contar duas vezes']], vazio: 'Selecione', larg: 1 }]; },
     pergunta(D, contaId, p) { const c = D.contas.find(x => x.id === contaId); return !!c && c.dataSaldo === p.data && c.saldoInicial >= p.valor; },
     aviso(D, f, v) {
@@ -140,7 +140,7 @@ const FORMS = {
     salvar(D, d, v) {
       const { deposito: p, documento: doc } = v.pac, o = [...v.pre]; D = Core.comOps(D, v.pre);
       if (doc && v.arq) o.push({ col: 'documentos', id: doc.id, dado: { nome: doc.nome, categoria: doc.categoria, emissao: p.data, validade: '', contatoId: '', obs: doc.obs || '', ...d.meta, enviado: Core.hoje() } });
-      if (!v.falta) return { ops: o, texto: v.pre.length ? 'Corrigiu o capital efetivamente integralizado' : 'Guardou o comprovante em Documentos' };
+      if (!v.falta) return { ops: o, texto: v.pac.completo ? 'Integrou os dados e os documentos da empresa' : v.pre.length ? 'Corrigiu o capital efetivamente integralizado' : 'Guardou o comprovante em Documentos' };
       const nova = d.contaId === '+', contaId = nova ? Banco.novoId() : d.contaId, s = D.socios.find(x => x.id === d.socioId); if (D.retiradas.some(r => r.id === p.id)) throw Error('Este depósito já foi incluído.');
       if (nova) o.push({ col: 'contas', id: contaId, dado: { nome: v.pac.conta, banco: v.pac.conta, saldoInicial: 0, dataSaldo: p.data, ativa: true } });
       // O saldo inicial é o do começo do dia: se já continha o depósito, ele é retirado dali para não contar duas vezes.
